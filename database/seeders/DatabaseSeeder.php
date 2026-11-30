@@ -117,5 +117,9 @@ class DatabaseSeeder extends Seeder
                 ],
             ],
         );
+
+        $this->call([
+            TaskDisputeSeeder::class,
+        ]);
     }
 }

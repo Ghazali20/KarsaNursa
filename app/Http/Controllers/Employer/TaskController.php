@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employer;
 
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -219,7 +220,22 @@ class TaskController extends Controller
         $validated['admin_note'] = null;
         $validated['published_at'] = null;
 
-        $business->tasks()->create($validated);
+        $task = $business->tasks()->create($validated);
+        $employer = $request->user();
+
+        ActivityLog::record(
+            category: 'moderation',
+            title: $isSubmit ? 'Tugas baru diajukan' : 'Draft tugas dibuat',
+            description: ($employer->name ?? 'UMKM').($isSubmit ? ' mengajukan tugas baru "' : ' menyimpan draft tugas "').$task->title.'"',
+            actor: $employer,
+            subject: $task,
+            isSensitive: false,
+            metadata: [
+                'status' => $task->status,
+                'upah' => 'Rp '.number_format((int) $task->wage_amount, 0, ',', '.'),
+            ],
+            ipAddress: $request->ip(),
+        );
 
         return to_route('employer.tasks.index')->with(
             'success',
@@ -325,6 +341,21 @@ class TaskController extends Controller
             'admin_note' => null,
             'published_at' => null,
         ]);
+
+        $employer = $request->user();
+        ActivityLog::record(
+            category: 'moderation',
+            title: 'Tugas baru diajukan',
+            description: ($employer->name ?? 'UMKM')." mengajukan tugas \"{$task->title}\" untuk ditinjau Admin",
+            actor: $employer,
+            subject: $task,
+            isSensitive: false,
+            metadata: [
+                'status_sesudah' => TaskStatus::PendingReview->value,
+                'judul_tugas' => $task->title,
+            ],
+            ipAddress: $request->ip(),
+        );
 
         return to_route('employer.tasks.index')->with(
             'success',

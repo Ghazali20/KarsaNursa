@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -240,11 +241,28 @@ class TaskReviewController extends Controller
         Request $request,
         Task $task
     ): RedirectResponse {
+        $admin = $request->user();
+
         $this->decide(
             task: $task,
-            adminId: (int) $request->user()->id,
+            adminId: (int) $admin->id,
             decision: TaskStatus::Published,
             adminNote: null,
+        );
+
+        ActivityLog::record(
+            category: 'moderation',
+            title: 'Tugas disetujui',
+            description: "{$admin->name} menyetujui publikasi tugas \"{$task->title}\"",
+            actor: $admin,
+            subject: $task,
+            isSensitive: true,
+            metadata: [
+                'status_sebelum' => 'pending_review',
+                'status_sesudah' => TaskStatus::Published->value,
+                'judul_tugas' => $task->title,
+            ],
+            ipAddress: $request->ip(),
         );
 
         return to_route('admin.tasks.index')->with(
@@ -284,11 +302,28 @@ class TaskReviewController extends Controller
             ],
         ]);
 
+        $admin = $request->user();
+
         $this->decide(
             task: $task,
-            adminId: (int) $request->user()->id,
+            adminId: (int) $admin->id,
             decision: TaskStatus::Rejected,
             adminNote: $validated['admin_note'],
+        );
+
+        ActivityLog::record(
+            category: 'moderation',
+            title: 'Tugas ditangguhkan',
+            description: "{$admin->name} menolak publikasi tugas \"{$task->title}\"",
+            actor: $admin,
+            subject: $task,
+            isSensitive: true,
+            metadata: [
+                'status_sebelum' => 'pending_review',
+                'status_sesudah' => TaskStatus::Rejected->value,
+                'alasan' => $validated['admin_note'],
+            ],
+            ipAddress: $request->ip(),
         );
 
         return to_route('admin.tasks.index')->with(
