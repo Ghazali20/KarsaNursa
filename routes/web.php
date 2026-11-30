@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\TaskReviewController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\DashboardRedirectController;
@@ -358,19 +359,23 @@ Route::middleware(['auth'])->group(function () {
             // 4. SENGKETA & LAPORAN
             // ====================================
 
-            // Halaman awal laporan pengguna.
-            // Sistem pengaduan akan dibuat
-            // pada pengembangan berikutnya.
+            // Menampilkan daftar laporan pengguna.
             Route::get(
                 '/admin/reports',
-                fn () => Inertia::render(
-                    'admin/section-placeholder',
-                    [
-                        'title' => 'Sengketa & Laporan',
-                        'description' => 'Kelola pengaduan pengguna dan sengketa pekerjaan di KarsaNursa.',
-                    ]
-                )
+                [ReportController::class, 'index']
             )->name('admin.reports.index');
+
+            // Menampilkan detail laporan.
+            Route::get(
+                '/admin/reports/{report}',
+                [ReportController::class, 'show']
+            )->name('admin.reports.show');
+
+            // Memperbarui status dan penanganan laporan.
+            Route::patch(
+                '/admin/reports/{report}/status',
+                [ReportController::class, 'updateStatus']
+            )->name('admin.reports.update-status');
 
             // ====================================
             // 5. LOG AKTIVITAS

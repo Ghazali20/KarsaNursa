@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\VerificationDocument;
+use App\Services\ActivityLogger;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -378,7 +379,7 @@ class VerificationController extends Controller
     ): RedirectResponse {
         $this->reviewDocument(
             $document,
-            (int) $request->user()->id,
+            $request->user(),
             'approved',
             null
         );
@@ -405,7 +406,7 @@ class VerificationController extends Controller
 
         $this->reviewDocument(
             $document,
-            (int) $request->user()->id,
+            $request->user(),
             'rejected',
             $validated['review_notes']
         );
@@ -419,13 +420,13 @@ class VerificationController extends Controller
      */
     private function reviewDocument(
         VerificationDocument $document,
-        int $adminId,
+        User $admin,
         string $decision,
         ?string $notes
     ): void {
         DB::transaction(function () use (
             $document,
-            $adminId,
+            $admin,
             $decision,
             $notes
         ): void {
@@ -450,6 +451,7 @@ class VerificationController extends Controller
                 ->where('user_id', $owner->id)
                 ->lockForUpdate()
                 ->findOrFail($document->id);
+            $oldAccountStatus = $owner->verification_status;
 
             // 4. Pastikan dokumen belum diproses.
             if ($target->status !== 'pending') {
@@ -461,7 +463,7 @@ class VerificationController extends Controller
             // 5. Simpan keputusan Admin.
             $target->status = $decision;
             $target->review_notes = $notes;
-            $target->reviewed_by = max(0, $adminId);
+            $target->reviewed_by = max(0, (int) $admin->id);
             $target->reviewed_at = now();
 
             $target->save();
@@ -471,6 +473,7 @@ class VerificationController extends Controller
                 $owner->verification_status = 'rejected';
                 $owner->save();
             }
+
 
             // 7. Aktifkan akun jika semua dokumen sudah disetujui.
             if (
@@ -495,7 +498,26 @@ class VerificationController extends Controller
                     $owner->save();
                 }
             }
-        });
+
+            // 8. Catat aktivitas verifikasi dokumen.
+            ActivityLogger::log(
+                $admin,
+                $decision === 'approved'
+                    ? 'document_approved'
+                    : 'document_rejected',
+                "Admin {$admin->name} {$decision} dokumen milik {$owner->name}.",
+                $target,
+                [
+                    'document_status' => 'pending',
+                    'account_verification_status' => $oldAccountStatus,
+                ],
+                [
+                    'document_status' => $target->status,
+                    'account_verification_status' => $owner->verification_status,
+                ]
+            );
+            }
+        );
     }
 
     /**
@@ -507,11 +529,11 @@ class VerificationController extends Controller
         User $user
     ): RedirectResponse {
         $this->decide(
-            $user,
-            (int) $request->user()->id,
-            'approved',
-            null
-        );
+        $user,
+        $request->user(),
+        'approved',
+        null
+    );
 
         return to_route('admin.dashboard')
             ->with('success', 'Akun berhasil disetujui.');
@@ -535,7 +557,7 @@ class VerificationController extends Controller
 
         $this->decide(
             $user,
-            (int) $request->user()->id,
+            $request->user(),
             'rejected',
             $validated['review_notes']
         );
@@ -587,13 +609,13 @@ class VerificationController extends Controller
      */
     private function decide(
         User $user,
-        int $adminId,
+        User $admin,
         string $decision,
         ?string $notes
     ): void {
         DB::transaction(function () use (
             $user,
-            $adminId,
+            $admin,
             $decision,
             $notes
         ): void {
@@ -631,6 +653,14 @@ class VerificationController extends Controller
                 ]);
             }
 
+            // Simpan kondisi awal sebelum perubahan.
+            $oldVerificationStatus = $target->verification_status;
+
+            $pendingDocumentCount = $target
+                ->verificationDocuments()
+                ->where('status', 'pending')
+                ->count();
+
             // 5. Perbarui status akun.
             $target->verification_status = $decision;
 
@@ -646,9 +676,27 @@ class VerificationController extends Controller
                 ->update([
                     'status' => $decision,
                     'review_notes' => $notes,
-                    'reviewed_by' => $adminId,
+                    'reviewed_by' => $admin->id,
                     'reviewed_at' => now(),
                 ]);
+            // 7. Catat aktivitas verifikasi akun.
+            ActivityLogger::log(
+                $admin,
+                $decision === 'approved'
+                    ? 'user_approved'
+                    : 'user_rejected',
+                "Admin {$admin->name} {$decision} akun {$target->name}.",
+                $target,
+                [
+                    'verification_status' => $oldVerificationStatus,
+                    'pending_documents' => $pendingDocumentCount,
+                ],
+                [
+                    'verification_status' => $target->verification_status,
+                    'documents_updated' => $pendingDocumentCount,
+                    'document_status' => $decision,
+                ]
+            );
         });
     }
 }

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Task;
+use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -242,7 +244,7 @@ class TaskReviewController extends Controller
     ): RedirectResponse {
         $this->decide(
             task: $task,
-            adminId: (int) $request->user()->id,
+            admin: $request->user(),
             decision: TaskStatus::Published,
             adminNote: null,
         );
@@ -286,7 +288,7 @@ class TaskReviewController extends Controller
 
         $this->decide(
             task: $task,
-            adminId: (int) $request->user()->id,
+            admin: $request->user(),
             decision: TaskStatus::Rejected,
             adminNote: $validated['admin_note'],
         );
@@ -303,13 +305,13 @@ class TaskReviewController extends Controller
      */
     private function decide(
         Task $task,
-        int $adminId,
+        User $admin,
         TaskStatus $decision,
         ?string $adminNote,
     ): void {
         DB::transaction(function () use (
             $task,
-            $adminId,
+            $admin,
             $decision,
             $adminNote,
         ): void {
@@ -326,11 +328,14 @@ class TaskReviewController extends Controller
                 ]);
             }
 
+            // Simpan status awal sebelum perubahan.
+            $oldStatus = $target->status;
+
             $reviewedAt = now();
 
             $target->update([
                 'status' => $decision->value,
-                'reviewed_by' => $adminId,
+                'reviewed_by' => $admin->id,
                 'reviewed_at' => $reviewedAt,
 
                 'published_at' => $decision === TaskStatus::Published
@@ -341,6 +346,21 @@ class TaskReviewController extends Controller
                         ? $adminNote
                         : null,
             ]);
+            // Catat aktivitas moderasi tugas.
+            ActivityLogger::log(
+                $admin,
+                $decision === TaskStatus::Published
+                    ? 'task_approved'
+                    : 'task_rejected',
+                "Admin {$admin->name} {$decision->value} tugas {$target->title}.",
+                $target,
+                [
+                    'status' => $oldStatus,
+                ],
+                [
+                    'status' => $target->status,
+                ]
+            );
         });
     }
 }
