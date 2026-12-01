@@ -10,6 +10,7 @@ import {
     Coins,
     Eye,
     FileCheck,
+    Flag,
     House,
     LayoutGrid,
     LogOut,
@@ -27,6 +28,7 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import karsaNusaLogo from '@/assets/karsanusa-logo.png';
+import DisputeReportModal from '@/components/dispute-report-modal';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -230,6 +232,11 @@ export default function EmployerTaskApplications({
     const [feedbackNotes, setFeedbackNotes] = useState('');
     const [feedbackError, setFeedbackError] = useState<string | null>(null);
     const [feedbackProcessing, setFeedbackProcessing] = useState(false);
+
+    // Modal Laporkan Masalah / Sengketa
+    const [disputeTarget, setDisputeTarget] = useState<ApplicationItem | null>(
+        null,
+    );
 
     // Flash message listener
     useEffect(() => {
@@ -1019,12 +1026,30 @@ export default function EmployerTaskApplications({
                                                             </h4>
                                                         </div>
 
-                                                        <span className="text-[11px] text-[#93A2B5]">
-                                                            Diterima:{' '}
-                                                            {application.reviewedAt ||
-                                                                application.appliedAt ||
-                                                                '-'}
-                                                        </span>
+                                                        <div className="flex flex-wrap items-center gap-2.5">
+                                                            <span className="text-[11px] text-[#93A2B5]">
+                                                                Diterima:{' '}
+                                                                {application.reviewedAt ||
+                                                                    application.appliedAt ||
+                                                                    '-'}
+                                                            </span>
+
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setDisputeTarget(
+                                                                        application,
+                                                                    )
+                                                                }
+                                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100"
+                                                            >
+                                                                <Flag className="size-3" />
+                                                                <span>
+                                                                    Laporkan
+                                                                    Masalah
+                                                                </span>
+                                                            </button>
+                                                        </div>
                                                     </div>
 
                                                     {/* JIKA BELUM MENGIRIM BUKTI FOTO & BELUM CHECK-OUT */}
@@ -1693,6 +1718,17 @@ export default function EmployerTaskApplications({
                     </div>
                 </div>
             )}
+            <DisputeReportModal
+                open={disputeTarget !== null}
+                onClose={() => setDisputeTarget(null)}
+                submitUrl={
+                    disputeTarget
+                        ? `/employer/applications/${disputeTarget.id}/disputes`
+                        : ''
+                }
+                contextTitle={task.title}
+                subtitle={disputeTarget?.workerName}
+            />
         </>
     );
 }

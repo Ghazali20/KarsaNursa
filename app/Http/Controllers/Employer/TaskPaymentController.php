@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employer;
 use App\Enums\TaskApplicationStatus;
 use App\Enums\TaskPaymentStatus;
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\TaskApplication;
 use App\Models\TaskPayment;
 use Illuminate\Http\RedirectResponse;
@@ -228,9 +229,15 @@ class TaskPaymentController extends Controller
             'Profil usaha belum tersedia.'
         );
 
+        $employer = $request->user();
+        $paidPayment = null;
+        $taskTitle = '';
+
         DB::transaction(function () use (
             $application,
             $business,
+            &$paidPayment,
+            &$taskTitle,
         ): void {
             $lockedApplication = TaskApplication::query()
                 ->with('task')
@@ -276,7 +283,28 @@ class TaskPaymentController extends Controller
                 'status' => TaskPaymentStatus::Paid->value,
                 'paid_at' => now(),
             ]);
+
+            $paidPayment = $payment;
+            $taskTitle = $lockedApplication->task->title;
         }, 3);
+
+        if ($paidPayment instanceof TaskPayment) {
+            $formattedWage = 'Rp '.number_format((int) $paidPayment->amount, 0, ',', '.');
+            ActivityLog::record(
+                category: 'ledger',
+                title: 'Ledger diperbarui',
+                description: "{$employer->name} mencairkan upah {$formattedWage} untuk tugas {$taskTitle}",
+                actor: $employer,
+                subject: $paidPayment,
+                isSensitive: true,
+                metadata: [
+                    'kode_transaksi' => sprintf('#KN-%05d', $paidPayment->id),
+                    'nominal_upah' => $formattedWage,
+                    'status_sesudah' => TaskPaymentStatus::Paid->value,
+                ],
+                ipAddress: $request->ip(),
+            );
+        }
 
         return to_route('employer.applications.index')->with(
             'success',

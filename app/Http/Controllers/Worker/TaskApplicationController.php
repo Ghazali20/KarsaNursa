@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Worker;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\TaskApplication;
 use Illuminate\Http\RedirectResponse;
@@ -116,7 +117,9 @@ class TaskApplicationController extends Controller
             );
         }
 
-        DB::transaction(function () use ($worker, $task, $validated, $qualificationDocPath): void {
+        $createdApplication = null;
+
+        DB::transaction(function () use ($worker, $task, $validated, $qualificationDocPath, &$createdApplication): void {
             $lockedTask = Task::query()
                 ->with('business.user')
                 ->lockForUpdate()
@@ -156,7 +159,7 @@ class TaskApplicationController extends Controller
                 ]);
             }
 
-            TaskApplication::query()->create([
+            $createdApplication = TaskApplication::query()->create([
                 'task_id' => $lockedTask->id,
                 'worker_id' => $worker->id,
                 'status' => 'pending',
@@ -166,6 +169,20 @@ class TaskApplicationController extends Controller
                 'schedule_confirmed' => true,
             ]);
         }, 3);
+
+        ActivityLog::record(
+            category: 'system',
+            title: 'Lamaran tugas dikirim',
+            description: "{$worker->name} mengirim lamaran untuk tugas \"{$task->title}\"",
+            actor: $worker,
+            subject: $createdApplication ?? $task,
+            isSensitive: false,
+            metadata: [
+                'tugas' => $task->title,
+                'status' => 'pending',
+            ],
+            ipAddress: $request->ip(),
+        );
 
         return to_route('worker.tasks.show', $task)->with(
             'success',
@@ -262,6 +279,21 @@ class TaskApplicationController extends Controller
             'activity_notes' => $validated['activity_notes'] ?? null,
             'proof_submitted_at' => now(),
         ]);
+
+        $application->loadMissing('task:id,title');
+        $taskTitle = $application->task->title;
+        ActivityLog::record(
+            category: 'system',
+            title: 'Bukti kerja dikirim',
+            description: "{$worker->name} mengirim bukti penyelesaian tugas \"{$taskTitle}\"",
+            actor: $worker,
+            subject: $application,
+            isSensitive: false,
+            metadata: [
+                'tugas' => $taskTitle,
+            ],
+            ipAddress: $request->ip(),
+        );
 
         return back()->with('success', 'Bukti penyelesaian tugas berhasil dikirim ke UMKM.');
     }

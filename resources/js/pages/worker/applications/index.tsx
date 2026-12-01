@@ -4,6 +4,7 @@ import {
     Check,
     CheckCircle2,
     FileCheck2,
+    Flag,
     ImagePlus,
     MapPin,
     Search,
@@ -11,6 +12,7 @@ import {
     WalletCards,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import DisputeReportModal from '@/components/dispute-report-modal';
 
 type Application = {
     id: number;
@@ -91,6 +93,9 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
     );
     const [submittingProof, setSubmittingProof] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
+    const [disputeTarget, setDisputeTarget] = useState<Application | null>(
+        null,
+    );
 
     // Sinkronkan data dari database saat halaman dimuat atau diperbarui
     useEffect(() => {
@@ -314,16 +319,38 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                     <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#EAF1FA] text-[#1E4479]">
                                         <Briefcase className="size-6" />
                                     </div>
-                                    <div>
-                                        <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                                            TUGAS #KN-2409{activeApplication.id}
-                                        </p>
-                                        <h2 className="mt-0.5 text-lg font-extrabold text-slate-900">
-                                            {activeApplication.taskTitle}
-                                        </h2>
-                                        <p className="mt-1 text-xs text-slate-500">
-                                            {activeApplication.businessName}
-                                        </p>
+                                    <div className="flex-1">
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                            <div>
+                                                <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                                                    TUGAS #KN-2409
+                                                    {activeApplication.id}
+                                                </p>
+                                                <h2 className="mt-0.5 text-lg font-extrabold text-slate-900">
+                                                    {
+                                                        activeApplication.taskTitle
+                                                    }
+                                                </h2>
+                                                <p className="mt-1 text-xs text-slate-500">
+                                                    {
+                                                        activeApplication.businessName
+                                                    }
+                                                </p>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setDisputeTarget(
+                                                        activeApplication,
+                                                    )
+                                                }
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100"
+                                            >
+                                                <Flag className="size-3.5" />
+                                                <span>Laporkan Masalah</span>
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -645,6 +672,21 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                         >
                                             {statusLabel(application.status)}
                                         </span>
+
+                                        {application.status === 'accepted' && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setDisputeTarget(
+                                                        application,
+                                                    )
+                                                }
+                                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-800"
+                                            >
+                                                <Flag className="size-3" />
+                                                <span>Laporkan Masalah</span>
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             ))}
@@ -652,6 +694,18 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                     </section>
                 )}
             </main>
+
+            <DisputeReportModal
+                open={disputeTarget !== null}
+                onClose={() => setDisputeTarget(null)}
+                submitUrl={
+                    disputeTarget
+                        ? `/worker/applications/${disputeTarget.id}/disputes`
+                        : ''
+                }
+                contextTitle={disputeTarget?.taskTitle ?? ''}
+                subtitle={disputeTarget?.businessName}
+            />
         </>
     );
 }

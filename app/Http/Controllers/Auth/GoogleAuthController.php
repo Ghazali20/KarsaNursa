@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -547,6 +548,22 @@ class GoogleAuthController extends Controller
         Auth::login($user);
 
         $request->session()->regenerate();
+
+        $roleLabel = $user->role === 'employer' ? 'Pemilik UMKM' : 'Pencari Kerja';
+
+        ActivityLog::record(
+            category: 'verification',
+            title: 'Pendaftaran akun baru',
+            description: "{$user->name} melengkapi pendaftaran Google sebagai {$roleLabel}",
+            actor: $user,
+            subject: $user,
+            isSensitive: false,
+            metadata: [
+                'peran' => $user->role,
+                'metode' => 'google_oauth',
+            ],
+            ipAddress: $request->ip(),
+        );
 
         // ========================================
         // 7. REDIRECT KE HALAMAN MENUNGGU VERIFIKASI

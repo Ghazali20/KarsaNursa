@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
+use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\TaskReviewController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\DashboardRedirectController;
+use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\Employer\ApplicationInboxController;
 use App\Http\Controllers\Employer\DashboardController as EmployerDashboardController;
 use App\Http\Controllers\Employer\TaskApplicationController as EmployerTaskApplicationController;
@@ -175,6 +178,12 @@ Route::middleware(['auth'])->group(function () {
                 [WorkerTaskApplicationController::class, 'submitProof']
             )->name('worker.applications.submit-proof');
 
+            // Ajukan laporan sengketa dari sisi Worker.
+            Route::post(
+                '/worker/applications/{application}/disputes',
+                [DisputeController::class, 'storeFromWorker']
+            )->name('worker.applications.disputes.store');
+
             // Halaman Pendapatan Pekerja.
             Route::get(
                 '/worker/earnings',
@@ -276,6 +285,12 @@ Route::middleware(['auth'])->group(function () {
                 [EmployerTaskPaymentController::class, 'markPaid']
             )->name('employer.applications.mark-paid');
 
+            // Ajukan laporan sengketa dari sisi UMKM.
+            Route::post(
+                '/employer/applications/{application}/disputes',
+                [DisputeController::class, 'storeFromEmployer']
+            )->name('employer.applications.disputes.store');
+
             // ====================================
             // BUKU PENGELUARAN TENAGA KERJA
             // ====================================
@@ -359,6 +374,7 @@ Route::middleware(['auth'])->group(function () {
             // 4. SENGKETA & LAPORAN
             // ====================================
 
+<<<<<<< HEAD
             // Menampilkan daftar laporan pengguna.
             Route::get(
                 '/admin/reports',
@@ -376,22 +392,30 @@ Route::middleware(['auth'])->group(function () {
                 '/admin/reports/{report}/status',
                 [ReportController::class, 'updateStatus']
             )->name('admin.reports.update-status');
+=======
+            Route::get(
+                '/admin/reports',
+                [AdminDisputeController::class, 'index']
+            )->name('admin.reports.index');
+
+            Route::patch(
+                '/admin/reports/{dispute}/mediate',
+                [AdminDisputeController::class, 'mediate']
+            )->name('admin.reports.mediate');
+
+            Route::patch(
+                '/admin/reports/{dispute}/resolve',
+                [AdminDisputeController::class, 'resolve']
+            )->name('admin.reports.resolve');
+>>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
 
             // ====================================
             // 5. LOG AKTIVITAS
             // ====================================
 
-            // Halaman awal log aktivitas.
-            // Backend audit log belum tersedia.
             Route::get(
                 '/admin/logs',
-                fn () => Inertia::render(
-                    'admin/section-placeholder',
-                    [
-                        'title' => 'Log Aktivitas',
-                        'description' => 'Lihat riwayat aktivitas dan tindakan administratif KarsaNursa.',
-                    ]
-                )
+                [AdminActivityLogController::class, 'index']
             )->name('admin.logs.index');
 
             // ====================================

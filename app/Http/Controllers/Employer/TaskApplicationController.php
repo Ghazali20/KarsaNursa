@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employer;
 
 use App\Enums\TaskPaymentStatus;
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\TaskApplication;
 use App\Models\TaskPayment;
@@ -424,6 +425,26 @@ class TaskApplicationController extends Controller
             }
         }, 3);
 
+        $employer = $request->user();
+        $application->loadMissing('worker:id,name');
+        $workerName = $application->worker->name ?? 'Pekerja';
+        $decisionLabel = $validated['decision'] === 'accepted' ? 'menerima' : 'menolak';
+
+        ActivityLog::record(
+            category: 'moderation',
+            title: 'Status lamaran diperbarui',
+            description: "{$employer->name} {$decisionLabel} lamaran {$workerName} pada tugas \"{$task->title}\"",
+            actor: $employer,
+            subject: $application,
+            isSensitive: false,
+            metadata: [
+                'keputusan' => $validated['decision'],
+                'pekerja' => $workerName,
+                'tugas' => $task->title,
+            ],
+            ipAddress: $request->ip(),
+        );
+
         // ========================================
         // 14. REDIRECT SESUAI HALAMAN ASAL
         // ========================================
@@ -535,6 +556,23 @@ class TaskApplicationController extends Controller
                     ]);
             }
         }, 3);
+
+        $employer = $request->user();
+        $formattedWage = 'Rp '.number_format((int) ($task->wage_amount ?? 0), 0, ',', '.');
+        ActivityLog::record(
+            category: 'ledger',
+            title: 'Ledger diperbarui',
+            description: "{$employer->name} menyetujui hasil kerja dan mencairkan upah {$formattedWage} untuk tugas \"{$task->title}\"",
+            actor: $employer,
+            subject: $application,
+            isSensitive: true,
+            metadata: [
+                'tugas' => $task->title,
+                'nominal_upah' => $formattedWage,
+                'status_sesudah' => TaskPaymentStatus::Paid->value,
+            ],
+            ipAddress: $request->ip(),
+        );
 
         return back()->with('success', 'Hasil pekerjaan disetujui dan pembayaran upah berhasil dicatat!');
     }

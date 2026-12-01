@@ -8,6 +8,7 @@ import {
     Clock,
     Eye,
     FileCheck,
+    Flag,
     House,
     LayoutGrid,
     LogOut,
@@ -26,6 +27,7 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import karsaNusaLogo from '@/assets/karsanusa-logo.png';
+import DisputeReportModal from '@/components/dispute-report-modal';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -152,6 +154,11 @@ export default function EmployerApplicationsIndex({
 
     // Modal Profil Detail State
     const [profileTarget, setProfileTarget] = useState<ApplicationItem | null>(
+        null,
+    );
+
+    // Modal Laporkan Masalah / Sengketa State
+    const [disputeTarget, setDisputeTarget] = useState<ApplicationItem | null>(
         null,
     );
 
@@ -740,6 +747,24 @@ export default function EmployerApplicationsIndex({
                                                     Lihat Profil
                                                 </button>
 
+                                                {application.status ===
+                                                    'accepted' && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setDisputeTarget(
+                                                                application,
+                                                            )
+                                                        }
+                                                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100"
+                                                    >
+                                                        <Flag className="size-3.5" />
+                                                        <span>
+                                                            Laporkan Masalah
+                                                        </span>
+                                                    </button>
+                                                )}
+
                                                 {isPending ? (
                                                     <>
                                                         {/* Tombol Tolak */}
@@ -1079,6 +1104,23 @@ export default function EmployerApplicationsIndex({
                     </div>
                 </div>
             )}
+            <DisputeReportModal
+                open={disputeTarget !== null}
+                onClose={() => setDisputeTarget(null)}
+                submitUrl={
+                    disputeTarget
+                        ? `/employer/applications/${disputeTarget.id}/disputes`
+                        : ''
+                }
+                contextTitle={disputeTarget?.taskTitle ?? ''}
+                subtitle={disputeTarget?.workerName}
+                categories={[
+                    'Ketidaksesuaian durasi kerja',
+                    'Hasil kerja tidak sesuai instruksi',
+                    'Pekerja tidak hadir',
+                    'Lainnya',
+                ]}
+            />
         </>
     );
 }

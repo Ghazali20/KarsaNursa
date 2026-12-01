@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\VerificationDocument;
@@ -377,11 +378,36 @@ class VerificationController extends Controller
         Request $request,
         VerificationDocument $document
     ): RedirectResponse {
+        $admin = $request->user();
+
         $this->reviewDocument(
             $document,
+<<<<<<< HEAD
             $request->user(),
+=======
+            (int) $admin->id,
+>>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
             'approved',
             null
+        );
+
+        $document->loadMissing('user:id,name,role,verification_status');
+        $owner = $document->user;
+        $ownerName = $owner->name ?? 'Pengguna';
+
+        ActivityLog::record(
+            category: 'verification',
+            title: 'Dokumen diverifikasi',
+            description: "{$admin->name} menyetujui dokumen {$document->document_type} milik {$ownerName}",
+            actor: $admin,
+            subject: $owner ?? $document,
+            isSensitive: true,
+            metadata: [
+                'dokumen_id' => $document->id,
+                'jenis_dokumen' => $document->document_type,
+                'status_akun' => $owner->verification_status ?? 'pending',
+            ],
+            ipAddress: $request->ip(),
         );
 
         return to_route('admin.users.index')
@@ -404,11 +430,37 @@ class VerificationController extends Controller
             ],
         ]);
 
+        $admin = $request->user();
+
         $this->reviewDocument(
             $document,
+<<<<<<< HEAD
             $request->user(),
+=======
+            (int) $admin->id,
+>>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
             'rejected',
             $validated['review_notes']
+        );
+
+        $document->loadMissing('user:id,name,role');
+        $owner = $document->user;
+        $ownerName = $owner->name ?? 'Pengguna';
+
+        ActivityLog::record(
+            category: 'verification',
+            title: 'Dokumen ditolak',
+            description: "{$admin->name} menolak dokumen {$document->document_type} milik {$ownerName}",
+            actor: $admin,
+            subject: $owner ?? $document,
+            isSensitive: true,
+            metadata: [
+                'dokumen_id' => $document->id,
+                'jenis_dokumen' => $document->document_type,
+                'status_sesudah' => 'rejected',
+                'alasan' => $validated['review_notes'],
+            ],
+            ipAddress: $request->ip(),
         );
 
         return to_route('admin.users.index')
@@ -528,12 +580,37 @@ class VerificationController extends Controller
         Request $request,
         User $user
     ): RedirectResponse {
+        $admin = $request->user();
+
         $this->decide(
+<<<<<<< HEAD
         $user,
         $request->user(),
         'approved',
         null
     );
+=======
+            $user,
+            (int) $admin->id,
+            'approved',
+            null
+        );
+>>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
+
+        ActivityLog::record(
+            category: 'verification',
+            title: 'Akun diverifikasi',
+            description: "{$admin->name} menyetujui akun {$user->name}",
+            actor: $admin,
+            subject: $user,
+            isSensitive: true,
+            metadata: [
+                'status_sebelum' => 'pending',
+                'status_sesudah' => 'approved',
+                'peran_akun' => $user->role,
+            ],
+            ipAddress: $request->ip(),
+        );
 
         return to_route('admin.dashboard')
             ->with('success', 'Akun berhasil disetujui.');
@@ -555,11 +632,32 @@ class VerificationController extends Controller
             ],
         ]);
 
+        $admin = $request->user();
+
         $this->decide(
             $user,
+<<<<<<< HEAD
             $request->user(),
+=======
+            (int) $admin->id,
+>>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
             'rejected',
             $validated['review_notes']
+        );
+
+        ActivityLog::record(
+            category: 'verification',
+            title: 'Akun ditolak',
+            description: "{$admin->name} menolak verifikasi akun {$user->name}",
+            actor: $admin,
+            subject: $user,
+            isSensitive: true,
+            metadata: [
+                'status_sebelum' => 'pending',
+                'status_sesudah' => 'rejected',
+                'alasan' => $validated['review_notes'],
+            ],
+            ipAddress: $request->ip(),
         );
 
         return to_route('admin.dashboard')

@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Models\ActivityLog;
 use App\Models\Business;
 use App\Models\User;
 use App\Models\VerificationDocument;
@@ -74,7 +75,7 @@ class CreateNewUser implements CreatesNewUsers
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ])->validate();
 
-        return DB::transaction(function () use ($validated): User {
+        $user = DB::transaction(function () use ($validated): User {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -132,6 +133,23 @@ class CreateNewUser implements CreatesNewUsers
 
             return $user;
         });
+
+        $roleLabel = $user->role === 'employer' ? 'Pemilik UMKM' : 'Pencari Kerja';
+
+        ActivityLog::record(
+            category: 'verification',
+            title: 'Pendaftaran akun baru',
+            description: "{$user->name} mendaftar sebagai {$roleLabel}",
+            actor: $user,
+            subject: $user,
+            isSensitive: false,
+            metadata: [
+                'peran' => $user->role,
+                'metode' => 'manual',
+            ],
+        );
+
+        return $user;
     }
 
     /**
