@@ -10,6 +10,8 @@ use App\Models\TaskApplication;
 use App\Models\TaskPayment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TaskPaymentTest extends TestCase
@@ -25,16 +27,22 @@ class TaskPaymentTest extends TestCase
 
     public function test_employer_can_mark_accepted_worker_payment_as_paid(): void
     {
+        Storage::fake('public');
+
         [$employer, $application, $payment] =
             $this->createAcceptedApplicationWithPayment();
 
         $this
             ->actingAs($employer)
+            ->from(route('employer.applications.index'))
             ->patch(
                 route(
                     'employer.applications.mark-paid',
                     $application
-                )
+                ),
+                [
+                    'transfer_proof' => UploadedFile::fake()->create('bukti.jpg', 100, 'image/jpeg'),
+                ]
             )
             ->assertRedirect(
                 route('employer.applications.index')
@@ -43,15 +51,17 @@ class TaskPaymentTest extends TestCase
         $payment->refresh();
 
         $this->assertSame(
-            TaskPaymentStatus::Paid->value,
+            TaskPaymentStatus::PendingAdminValidation->value,
             $payment->status,
         );
 
-        $this->assertNotNull($payment->paid_at);
+        $this->assertNotNull($payment->employer_transfer_proof_path);
     }
 
     public function test_other_employer_cannot_mark_payment_as_paid(): void
     {
+        Storage::fake('public');
+
         [, $application, $payment] =
             $this->createAcceptedApplicationWithPayment();
 
@@ -65,7 +75,10 @@ class TaskPaymentTest extends TestCase
                 route(
                     'employer.applications.mark-paid',
                     $application
-                )
+                ),
+                [
+                    'transfer_proof' => UploadedFile::fake()->create('bukti.jpg', 100, 'image/jpeg'),
+                ]
             )
             ->assertForbidden();
 
@@ -77,16 +90,22 @@ class TaskPaymentTest extends TestCase
 
     public function test_payment_cannot_be_processed_twice(): void
     {
+        Storage::fake('public');
+
         [$employer, $application] =
             $this->createAcceptedApplicationWithPayment();
 
         $this
             ->actingAs($employer)
+            ->from(route('employer.applications.index'))
             ->patch(
                 route(
                     'employer.applications.mark-paid',
                     $application
-                )
+                ),
+                [
+                    'transfer_proof' => UploadedFile::fake()->create('bukti.jpg', 100, 'image/jpeg'),
+                ]
             )
             ->assertRedirect(
                 route('employer.applications.index')
@@ -98,13 +117,18 @@ class TaskPaymentTest extends TestCase
                 route(
                     'employer.applications.mark-paid',
                     $application
-                )
+                ),
+                [
+                    'transfer_proof' => UploadedFile::fake()->create('bukti2.jpg', 100, 'image/jpeg'),
+                ]
             )
             ->assertSessionHasErrors('payment');
     }
 
     public function test_non_accepted_application_cannot_be_paid(): void
     {
+        Storage::fake('public');
+
         [$employer, $application, $payment] =
             $this->createAcceptedApplicationWithPayment();
 
@@ -118,7 +142,10 @@ class TaskPaymentTest extends TestCase
                 route(
                     'employer.applications.mark-paid',
                     $application
-                )
+                ),
+                [
+                    'transfer_proof' => UploadedFile::fake()->create('bukti.jpg', 100, 'image/jpeg'),
+                ]
             )
             ->assertSessionHasErrors('payment');
 

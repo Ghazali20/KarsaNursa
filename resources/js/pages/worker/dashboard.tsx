@@ -170,7 +170,6 @@ export default function WorkerDashboard({
     };
     const user = auth.user;
 
-    const [isAvailable, setIsAvailable] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('Semua');
     const [savedTaskIds, setSavedTaskIds] = useState<number[]>([]);

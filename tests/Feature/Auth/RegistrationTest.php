@@ -36,6 +36,9 @@ class RegistrationTest extends TestCase
             'email' => 'worker@example.com',
             'role' => 'worker',
             'phone' => '081234567890',
+            'bank_name' => 'BCA',
+            'account_number' => '1234567890',
+            'account_holder_name' => 'Pekerja Test',
             'identity_type' => 'ktp',
             'verification_document' => UploadedFile::fake()->create(
                 'ktp.pdf',

@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReportEvidence extends Model
 {
+    protected $table = 'report_evidences';
+
     protected $fillable = [
         'report_id',
         'uploaded_by',
@@ -26,11 +28,13 @@ class ReportEvidence extends Model
         ];
     }
 
+    /** @return BelongsTo<Report, $this> */
     public function report(): BelongsTo
     {
         return $this->belongsTo(Report::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');

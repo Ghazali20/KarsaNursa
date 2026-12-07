@@ -6,12 +6,9 @@ use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Task;
-<<<<<<< HEAD
 use App\Models\User;
-use App\Services\ActivityLogger;
-=======
 use App\Notifications\PlatformNotification;
->>>>>>> a7f58c2 (feat: add escrow payment flow, worker payout bank details, multi-worker quota handling, and account notifications)
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -251,11 +248,7 @@ class TaskReviewController extends Controller
 
         $this->decide(
             task: $task,
-<<<<<<< HEAD
             admin: $request->user(),
-=======
-            adminId: (int) $admin->id,
->>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
             decision: TaskStatus::Published,
             adminNote: null,
         );
@@ -325,11 +318,7 @@ class TaskReviewController extends Controller
 
         $this->decide(
             task: $task,
-<<<<<<< HEAD
             admin: $request->user(),
-=======
-            adminId: (int) $admin->id,
->>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
             decision: TaskStatus::Rejected,
             adminNote: $validated['admin_note'],
         );

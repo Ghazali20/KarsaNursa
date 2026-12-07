@@ -2,28 +2,6 @@
 
 namespace App\Models;
 
-<<<<<<< HEAD
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
-class ActivityLog extends Model
-{
-    protected $fillable = [
-        'user_id',
-        'user_name_snapshot',
-        'user_role_snapshot',
-        'action',
-        'subject_type',
-        'subject_id',
-        'subject_name_snapshot',
-        'description',
-        'old_values',
-        'new_values',
-        'ip_address',
-        'user_agent',
-    ];
-=======
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -45,25 +23,34 @@ use Throwable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable([
-    'log_code',
-    'category',
-    'title',
-    'description',
-    'actor_id',
-    'actor_name',
-    'subject_type',
-    'subject_id',
-    'is_sensitive',
-    'ip_address',
-    'metadata',
-])]
 class ActivityLog extends Model
 {
+    protected $fillable = [
+        'user_id',
+        'user_name_snapshot',
+        'user_role_snapshot',
+        'action',
+        'log_code',
+        'category',
+        'title',
+        'actor_id',
+        'actor_name',
+        'subject_type',
+        'subject_id',
+        'subject_name_snapshot',
+        'description',
+        'old_values',
+        'new_values',
+        'is_sensitive',
+        'ip_address',
+        'user_agent',
+        'metadata',
+    ];
+
     protected static function booted(): void
     {
         static::created(function (ActivityLog $log): void {
-            if (! $log->log_code) {
+            if (! $log->log_code && $log->category) {
                 $prefix = self::prefixForCategory($log->category);
                 $log->log_code = $prefix.str_pad((string) $log->id, 4, '0', STR_PAD_LEFT);
                 $log->saveQuietly();
@@ -117,33 +104,29 @@ class ActivityLog extends Model
         }
     }
 
-    /** @return BelongsTo<User, $this> */
-    public function actor(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'actor_id');
-    }
->>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
-
     protected function casts(): array
     {
         return [
-<<<<<<< HEAD
             'old_values' => 'array',
             'new_values' => 'array',
+            'is_sensitive' => 'boolean',
+            'metadata' => 'array',
         ];
     }
 
     /**
      * Pengguna yang melakukan aktivitas.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
-=======
-            'is_sensitive' => 'boolean',
-            'metadata' => 'array',
-        ];
+
+    /** @return BelongsTo<User, $this> */
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_id');
     }
->>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
 }

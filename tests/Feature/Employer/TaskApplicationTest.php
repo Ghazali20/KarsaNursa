@@ -127,7 +127,7 @@ class TaskApplicationTest extends TestCase
             [
                 'task_application_id' => $application->id,
                 'amount' => 100000,
-                'status' => TaskPaymentStatus::Pending->value,
+                'status' => TaskPaymentStatus::PendingEmployerTransfer->value,
                 'paid_at' => null,
             ]
         );

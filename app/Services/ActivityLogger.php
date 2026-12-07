@@ -10,6 +10,9 @@ class ActivityLogger
 {
     /**
      * Menyimpan catatan aktivitas pengguna.
+     *
+     * @param  array<string, mixed>|null  $oldValues
+     * @param  array<string, mixed>|null  $newValues
      */
     public static function log(
         User $actor,
@@ -24,7 +27,7 @@ class ActivityLogger
         if ($subject !== null) {
             $subjectName = $subject->getAttribute('name')
                 ?? $subject->getAttribute('title')
-                ?? class_basename($subject) . ' #' . $subject->getKey();
+                ?? class_basename($subject).' #'.$subject->getKey();
         }
 
         return ActivityLog::create([

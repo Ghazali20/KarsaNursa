@@ -6,7 +6,6 @@ import {
     Clock3,
     FileText,
     Image as ImageIcon,
-    MessageSquare,
     UserRound,
     Users,
     Wallet,
@@ -130,9 +129,7 @@ export default function Show({ report }: Props) {
     const statusLabel = statusLabels[report.status] ?? report.status;
 
     const form = useForm({
-        status: report.status === 'pending'
-            ? 'in_progress'
-            : report.status,
+        status: report.status === 'pending' ? 'in_progress' : report.status,
         admin_resolution_note: '',
     });
 
@@ -161,7 +158,8 @@ export default function Show({ report }: Props) {
                                     Laporan #{report.id}
                                 </h1>
                                 <p className="mt-2 text-sm text-blue-100">
-                                    Ditambahkan pada {formatDate(report.created_at)}
+                                    Ditambahkan pada{' '}
+                                    {formatDate(report.created_at)}
                                 </p>
                             </div>
 
@@ -190,7 +188,8 @@ export default function Show({ report }: Props) {
                                             Informasi Laporan
                                         </h2>
                                         <p className="text-xs text-slate-400">
-                                            Informasi utama yang disampaikan pelapor
+                                            Informasi utama yang disampaikan
+                                            pelapor
                                         </p>
                                     </div>
                                 </div>
@@ -222,7 +221,7 @@ export default function Show({ report }: Props) {
                                     <p className="mb-2 text-xs font-medium text-slate-400">
                                         Deskripsi Laporan
                                     </p>
-                                    <div className="whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-700">
+                                    <div className="rounded-xl bg-slate-50 p-4 text-sm leading-7 whitespace-pre-wrap text-slate-700">
                                         {report.description}
                                     </div>
                                 </div>
@@ -240,7 +239,8 @@ export default function Show({ report }: Props) {
                                                 Informasi Sengketa Pekerjaan
                                             </h2>
                                             <p className="text-xs text-slate-400">
-                                                Data pekerjaan yang berkaitan dengan laporan
+                                                Data pekerjaan yang berkaitan
+                                                dengan laporan
                                             </p>
                                         </div>
                                     </div>
@@ -264,12 +264,15 @@ export default function Show({ report }: Props) {
                                         />
                                         <InfoItem
                                             label="Employer"
-                                            value={report.employer_name_snapshot}
+                                            value={
+                                                report.employer_name_snapshot
+                                            }
                                         />
                                         <InfoItem
                                             label="Nominal Pembayaran"
                                             value={
-                                                report.payment_amount_snapshot !== null
+                                                report.payment_amount_snapshot !==
+                                                null
                                                     ? `Rp ${report.payment_amount_snapshot.toLocaleString('id-ID')}`
                                                     : '-'
                                             }
@@ -289,7 +292,8 @@ export default function Show({ report }: Props) {
                                             Bukti Pendukung
                                         </h2>
                                         <p className="text-xs text-slate-400">
-                                            {report.evidences.length} berkas dilampirkan
+                                            {report.evidences.length} berkas
+                                            dilampirkan
                                         </p>
                                     </div>
                                 </div>
@@ -307,25 +311,36 @@ export default function Show({ report }: Props) {
                                                     </div>
                                                     <div className="min-w-0">
                                                         <p className="truncate text-sm font-semibold text-slate-700">
-                                                            {evidence.original_name}
+                                                            {
+                                                                evidence.original_name
+                                                            }
                                                         </p>
                                                         <p className="mt-1 text-xs text-slate-400">
-                                                            {formatFileSize(evidence.file_size)}
+                                                            {formatFileSize(
+                                                                evidence.file_size,
+                                                            )}
                                                             {' · '}
                                                             {evidence.mime_type}
                                                         </p>
                                                         <p className="mt-1 text-xs text-slate-400">
-                                                            Diunggah oleh {evidence.uploader_name_snapshot}
+                                                            Diunggah oleh{' '}
+                                                            {
+                                                                evidence.uploader_name_snapshot
+                                                            }
                                                         </p>
                                                         {evidence.caption && (
                                                             <p className="mt-2 text-sm text-slate-500">
-                                                                {evidence.caption}
+                                                                {
+                                                                    evidence.caption
+                                                                }
                                                             </p>
                                                         )}
                                                     </div>
                                                 </div>
                                                 <span className="text-xs text-slate-400">
-                                                    {formatDate(evidence.created_at)}
+                                                    {formatDate(
+                                                        evidence.created_at,
+                                                    )}
                                                 </span>
                                             </div>
                                         ))}
@@ -354,7 +369,8 @@ export default function Show({ report }: Props) {
                                             Riwayat Penanganan
                                         </h2>
                                         <p className="text-xs text-slate-400">
-                                            Catatan tindakan Admin terhadap laporan
+                                            Catatan tindakan Admin terhadap
+                                            laporan
                                         </p>
                                     </div>
                                 </div>
@@ -366,20 +382,29 @@ export default function Show({ report }: Props) {
                                                 key={action.id}
                                                 className="relative border-l-2 border-slate-200 pb-1 pl-5 last:border-transparent"
                                             >
-                                                <div className="absolute -left-[7px] top-0 h-3 w-3 rounded-full border-2 border-white bg-blue-500" />
+                                                <div className="absolute top-0 -left-[7px] h-3 w-3 rounded-full border-2 border-white bg-blue-500" />
                                                 <p className="text-sm font-semibold text-slate-700">
-                                                    {action.action.replaceAll('_', ' ')}
+                                                    {action.action.replaceAll(
+                                                        '_',
+                                                        ' ',
+                                                    )}
                                                 </p>
                                                 <p className="mt-1 text-xs text-slate-400">
                                                     {action.admin_name_snapshot}
                                                     {' · '}
-                                                    {formatDate(action.created_at)}
+                                                    {formatDate(
+                                                        action.created_at,
+                                                    )}
                                                 </p>
-                                                {(action.old_status || action.new_status) && (
+                                                {(action.old_status ||
+                                                    action.new_status) && (
                                                     <p className="mt-2 text-xs text-slate-500">
-                                                        Status: {action.old_status ?? '-'}
+                                                        Status:{' '}
+                                                        {action.old_status ??
+                                                            '-'}
                                                         {' → '}
-                                                        {action.new_status ?? '-'}
+                                                        {action.new_status ??
+                                                            '-'}
                                                     </p>
                                                 )}
                                                 {action.note && (
@@ -418,7 +443,9 @@ export default function Show({ report }: Props) {
                                     />
                                     <InfoItem
                                         label="Peran"
-                                        value={formatRole(report.reporter_role_snapshot)}
+                                        value={formatRole(
+                                            report.reporter_role_snapshot,
+                                        )}
                                     />
                                     <InfoItem
                                         label="ID Pengguna"
@@ -442,24 +469,32 @@ export default function Show({ report }: Props) {
                                     <div className="space-y-4">
                                         <InfoItem
                                             label="Nama"
-                                            value={report.reported_user_name_snapshot}
+                                            value={
+                                                report.reported_user_name_snapshot
+                                            }
                                         />
                                         <InfoItem
                                             label="ID Pengguna"
-                                            value={report.reported_user?.id ?? '-'}
+                                            value={
+                                                report.reported_user?.id ?? '-'
+                                            }
                                         />
                                         <InfoItem
                                             label="Peran"
                                             value={
                                                 report.reported_user?.role
-                                                    ? formatRole(report.reported_user.role)
+                                                    ? formatRole(
+                                                          report.reported_user
+                                                              .role,
+                                                      )
                                                     : '-'
                                             }
                                         />
                                     </div>
                                 ) : (
                                     <p className="text-sm text-slate-500">
-                                        Tidak ada pengguna tertentu yang dilaporkan.
+                                        Tidak ada pengguna tertentu yang
+                                        dilaporkan.
                                     </p>
                                 )}
                             </section>
@@ -482,7 +517,10 @@ export default function Show({ report }: Props) {
                                     />
                                     <InfoItem
                                         label="Admin Penanggung Jawab"
-                                        value={report.assigned_admin?.name ?? 'Belum ditugaskan'}
+                                        value={
+                                            report.assigned_admin?.name ??
+                                            'Belum ditugaskan'
+                                        }
                                     />
                                     <InfoItem
                                         label="Waktu Selesai"
@@ -495,16 +533,19 @@ export default function Show({ report }: Props) {
                                         <p className="mb-2 text-xs font-medium text-slate-400">
                                             Catatan Penyelesaian
                                         </p>
-                                        <p className="whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-600">
+                                        <p className="rounded-xl bg-slate-50 p-3 text-sm leading-6 whitespace-pre-wrap text-slate-600">
                                             {report.admin_resolution_note}
                                         </p>
                                     </div>
                                 )}
 
-                                {['resolved', 'rejected'].includes(report.status) ? (
+                                {['resolved', 'rejected'].includes(
+                                    report.status,
+                                ) ? (
                                     <div className="mt-5 rounded-xl bg-slate-50 p-4">
                                         <p className="text-sm font-medium text-slate-600">
-                                            Laporan ini sudah selesai ditangani dan tidak dapat diubah kembali.
+                                            Laporan ini sudah selesai ditangani
+                                            dan tidak dapat diubah kembali.
                                         </p>
                                     </div>
                                 ) : (
@@ -512,9 +553,12 @@ export default function Show({ report }: Props) {
                                         onSubmit={(event) => {
                                             event.preventDefault();
 
-                                            form.patch(`/admin/reports/${report.id}/status`, {
-                                                preserveScroll: true,
-                                            });
+                                            form.patch(
+                                                `/admin/reports/${report.id}/status`,
+                                                {
+                                                    preserveScroll: true,
+                                                },
+                                            );
                                         }}
                                         className="mt-5 space-y-4 border-t border-slate-100 pt-5"
                                     >
@@ -526,13 +570,22 @@ export default function Show({ report }: Props) {
                                             <select
                                                 value={form.data.status}
                                                 onChange={(event) =>
-                                                    form.setData('status', event.target.value)
+                                                    form.setData(
+                                                        'status',
+                                                        event.target.value,
+                                                    )
                                                 }
-                                                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                                                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none"
                                             >
-                                                <option value="in_progress">Sedang Diproses</option>
-                                                <option value="resolved">Selesai</option>
-                                                <option value="rejected">Ditolak</option>
+                                                <option value="in_progress">
+                                                    Sedang Diproses
+                                                </option>
+                                                <option value="resolved">
+                                                    Selesai
+                                                </option>
+                                                <option value="rejected">
+                                                    Ditolak
+                                                </option>
                                             </select>
 
                                             {form.errors.status && (
@@ -548,21 +601,28 @@ export default function Show({ report }: Props) {
                                             </label>
 
                                             <textarea
-                                                value={form.data.admin_resolution_note}
+                                                value={
+                                                    form.data
+                                                        .admin_resolution_note
+                                                }
                                                 onChange={(event) =>
                                                     form.setData(
                                                         'admin_resolution_note',
-                                                        event.target.value
+                                                        event.target.value,
                                                     )
                                                 }
                                                 rows={4}
                                                 placeholder="Tuliskan hasil pemeriksaan atau alasan perubahan status..."
-                                                className="w-full resize-y rounded-xl border border-slate-200 px-3 py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                                                className="w-full resize-y rounded-xl border border-slate-200 px-3 py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none"
                                             />
 
-                                            {form.errors.admin_resolution_note && (
+                                            {form.errors
+                                                .admin_resolution_note && (
                                                 <p className="mt-1 text-xs text-red-500">
-                                                    {form.errors.admin_resolution_note}
+                                                    {
+                                                        form.errors
+                                                            .admin_resolution_note
+                                                    }
                                                 </p>
                                             )}
                                         </div>
@@ -583,7 +643,8 @@ export default function Show({ report }: Props) {
                             <div className="flex items-center gap-2 px-1 text-xs text-blue-100">
                                 <CalendarDays size={14} />
                                 <span>
-                                    Laporan dibuat {formatDate(report.created_at)}
+                                    Laporan dibuat{' '}
+                                    {formatDate(report.created_at)}
                                 </span>
                             </div>
                         </aside>

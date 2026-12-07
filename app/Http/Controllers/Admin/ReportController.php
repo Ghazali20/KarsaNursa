@@ -6,9 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Report;
 use App\Models\ReportAction;
 use App\Services\ActivityLogger;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -105,7 +106,8 @@ class ReportController extends Controller
             ],
         ]);
     }
-      /**
+
+    /**
      * Menampilkan detail laporan untuk Admin.
      */
     public function show(Report $report): Response
@@ -167,7 +169,7 @@ class ReportController extends Controller
                 ->findOrFail($report->id);
 
             if (in_array($target->status, ['resolved', 'rejected'], true)) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'status' => 'Laporan ini sudah selesai ditangani dan tidak dapat diubah lagi.',
                 ]);
             }
@@ -199,7 +201,7 @@ class ReportController extends Controller
 
             ActivityLogger::log(
                 $admin,
-                'report_' . $newStatus,
+                'report_'.$newStatus,
                 "Admin {$admin->name} mengubah status laporan #{$target->id} menjadi {$newStatus}.",
                 $target,
                 [

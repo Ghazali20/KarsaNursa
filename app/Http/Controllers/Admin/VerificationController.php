@@ -7,12 +7,9 @@ use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\VerificationDocument;
-<<<<<<< HEAD
-use App\Services\ActivityLogger;
-=======
 use App\Notifications\AccountVerificationStatusNotification;
 use App\Notifications\PlatformNotification;
->>>>>>> a7f58c2 (feat: add escrow payment flow, worker payout bank details, multi-worker quota handling, and account notifications)
+use App\Services\ActivityLogger;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -393,11 +390,7 @@ class VerificationController extends Controller
 
         $this->reviewDocument(
             $document,
-<<<<<<< HEAD
             $request->user(),
-=======
-            (int) $admin->id,
->>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
             'approved',
             null
         );
@@ -459,11 +452,7 @@ class VerificationController extends Controller
 
         $this->reviewDocument(
             $document,
-<<<<<<< HEAD
             $request->user(),
-=======
-            (int) $admin->id,
->>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
             'rejected',
             $validated['review_notes']
         );
@@ -565,7 +554,6 @@ class VerificationController extends Controller
                 $owner->save();
             }
 
-
             // 7. Aktifkan akun jika semua dokumen sudah disetujui.
             if (
                 $decision === 'approved'
@@ -607,7 +595,7 @@ class VerificationController extends Controller
                     'account_verification_status' => $owner->verification_status,
                 ]
             );
-            }
+        }
         );
     }
 
@@ -622,19 +610,11 @@ class VerificationController extends Controller
         $admin = $request->user();
 
         $this->decide(
-<<<<<<< HEAD
-        $user,
-        $request->user(),
-        'approved',
-        null
-    );
-=======
             $user,
-            (int) $admin->id,
+            $request->user(),
             'approved',
             null
         );
->>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
 
         ActivityLog::record(
             category: 'verification',
@@ -687,11 +667,7 @@ class VerificationController extends Controller
 
         $this->decide(
             $user,
-<<<<<<< HEAD
             $request->user(),
-=======
-            (int) $admin->id,
->>>>>>> f41ae4a6bbc90987bd6e36b448549f05b1d464df
             'rejected',
             $validated['review_notes']
         );

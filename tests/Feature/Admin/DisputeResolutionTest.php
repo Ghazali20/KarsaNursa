@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Business;
+use App\Models\Report;
 use App\Models\Task;
 use App\Models\TaskApplication;
 use App\Models\TaskDispute;
@@ -148,15 +149,19 @@ class DisputeResolutionTest extends TestCase
     {
         $data = $this->seedScenario();
 
-        $dispute = TaskDispute::query()->create([
-            'task_id' => $data['application']->task_id,
-            'task_application_id' => $data['application']->id,
+        $report = Report::query()->create([
+            'type' => 'dispute',
             'reporter_id' => $data['worker']->id,
+            'reporter_name_snapshot' => $data['worker']->name,
+            'reporter_role_snapshot' => 'worker',
             'reported_user_id' => $data['employer']->id,
-            'title' => 'Nominal upah',
+            'reported_user_name_snapshot' => $data['employer']->name,
+            'task_application_id' => $data['application']->id,
+            'task_title_snapshot' => 'Tugas Harian',
+            'category' => 'payment',
+            'subject' => 'Nominal upah',
             'description' => 'Nominal upah yang dibayarkan tidak sesuai dengan deskripsi tugas.',
-            'priority' => 'medium',
-            'status' => 'waiting_employer',
+            'status' => 'pending',
         ]);
 
         $this->actingAs($data['worker'])
@@ -168,12 +173,16 @@ class DisputeResolutionTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($data['worker'])
-            ->patch("/admin/reports/{$dispute->id}/mediate")
+            ->patch("/admin/reports/{$report->id}/status", [
+                'status' => 'in_progress',
+                'admin_resolution_note' => 'Sedang ditinjau oleh pekerja.',
+            ])
             ->assertForbidden();
 
         $this->actingAs($data['employer'])
-            ->patch("/admin/reports/{$dispute->id}/resolve", [
-                'resolution_note' => 'Diselesaikan sepihak.',
+            ->patch("/admin/reports/{$report->id}/status", [
+                'status' => 'resolved',
+                'admin_resolution_note' => 'Diselesaikan sepihak.',
             ])
             ->assertForbidden();
     }
@@ -182,15 +191,19 @@ class DisputeResolutionTest extends TestCase
     {
         $data = $this->seedScenario();
 
-        $dispute = TaskDispute::query()->create([
-            'task_id' => $data['application']->task_id,
-            'task_application_id' => $data['application']->id,
+        $report = Report::query()->create([
+            'type' => 'dispute',
             'reporter_id' => $data['worker']->id,
+            'reporter_name_snapshot' => $data['worker']->name,
+            'reporter_role_snapshot' => 'worker',
             'reported_user_id' => $data['employer']->id,
-            'title' => 'Ketidaksesuaian durasi kerja',
+            'reported_user_name_snapshot' => $data['employer']->name,
+            'task_application_id' => $data['application']->id,
+            'task_title_snapshot' => 'Tugas Harian',
+            'category' => 'payment',
+            'subject' => 'Ketidaksesuaian durasi kerja',
             'description' => 'Tambahan waktu lembur belum tercatat di pembayaran.',
-            'priority' => 'high',
-            'status' => 'waiting_employer',
+            'status' => 'pending',
         ]);
 
         $this->actingAs($data['admin'])
@@ -198,29 +211,33 @@ class DisputeResolutionTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/reports/index')
-                ->where('stats.openCount', 1)
-                ->where('stats.highPriorityCount', 1)
-                ->has('disputes', 1)
+                ->where('stats.total', 1)
+                ->where('stats.pending', 1)
+                ->has('reports.data', 1)
             );
 
         $this->actingAs($data['admin'])
-            ->patch("/admin/reports/{$dispute->id}/mediate")
-            ->assertRedirect();
-
-        $this->assertDatabaseHas('task_disputes', [
-            'id' => $dispute->id,
-            'status' => 'mediation',
-        ]);
-
-        $this->actingAs($data['admin'])
-            ->patch("/admin/reports/{$dispute->id}/resolve", [
-                'resolution_note' => 'Kedua belah pihak sepakat menambahkan kompensasi sesuai log presensi.',
+            ->patch("/admin/reports/{$report->id}/status", [
+                'status' => 'in_progress',
+                'admin_resolution_note' => 'Laporan sedang ditinjau oleh tim mediasi admin.',
             ])
             ->assertRedirect();
 
-        $dispute->refresh();
-        $this->assertSame('resolved', $dispute->status);
-        $this->assertSame($data['admin']->id, $dispute->resolved_by);
-        $this->assertNotNull($dispute->resolved_at);
+        $this->assertDatabaseHas('reports', [
+            'id' => $report->id,
+            'status' => 'in_progress',
+        ]);
+
+        $this->actingAs($data['admin'])
+            ->patch("/admin/reports/{$report->id}/status", [
+                'status' => 'resolved',
+                'admin_resolution_note' => 'Kedua belah pihak sepakat menambahkan kompensasi sesuai log presensi.',
+            ])
+            ->assertRedirect();
+
+        $report->refresh();
+        $this->assertSame('resolved', $report->status);
+        $this->assertSame($data['admin']->id, $report->assigned_admin_id);
+        $this->assertNotNull($report->resolved_at);
     }
 }
