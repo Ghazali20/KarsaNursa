@@ -1,14 +1,15 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, usePage } from "@inertiajs/react";
 
-import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/delete-user';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
-import type { Auth } from '@/types';
+import ProfileController from "@/actions/App/Http/Controllers/Settings/ProfileController";
+import DeleteUser from "@/components/delete-user";
+import Heading from "@/components/heading";
+import InputError from "@/components/input-error";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { edit } from "@/routes/profile";
+import type { Auth } from "@/types";
 
 type PageProps = {
     auth: Auth;
@@ -16,6 +17,21 @@ type PageProps = {
 
 export default function Profile() {
     const { auth } = usePage<PageProps>().props;
+    const role = (auth.user as { role?: string }).role;
+
+    const roleLabel =
+        role === "employer"
+            ? "Pemilik UMKM"
+            : role === "worker"
+              ? "Pekerja"
+              : "Administrator";
+
+    const initials = auth.user.name
+        .split(" ")
+        .map((part) => part[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase();
 
     return (
         <>
@@ -23,11 +39,31 @@ export default function Profile() {
 
             <h1 className="sr-only">Pengaturan Profil</h1>
 
-            <div className="space-y-6">
+            <div className="space-y-6 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8">
+                {/* Kartu Identitas Ringkas */}
+                <div className="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-slate-50/90 p-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#21477F] text-base font-bold text-white shadow-sm">
+                        {initials}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <p className="truncate text-sm font-semibold text-slate-900">
+                                {auth.user.name}
+                            </p>
+                            <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-[#21477F]">
+                                {roleLabel}
+                            </span>
+                        </div>
+                        <p className="truncate text-xs text-slate-500">
+                            {auth.user.email}
+                        </p>
+                    </div>
+                </div>
+
                 <Heading
                     variant="small"
                     title="Profil Saya"
-                    description="Perbarui nama dan alamat email akun KarsaNursa."
+                    description="Perbarui nama lengkap dan alamat email yang terhubung dengan akun KarsaNursa."
                 />
 
                 <Form
@@ -35,17 +71,22 @@ export default function Profile() {
                     options={{
                         preserveScroll: true,
                     }}
-                    className="space-y-6"
+                    className="space-y-5"
                 >
-                    {({ processing, errors }) => (
+                    {({ processing, recentlySuccessful, errors }) => (
                         <>
                             {/* NAMA PENGGUNA */}
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Nama Lengkap</Label>
+                                <Label
+                                    htmlFor="name"
+                                    className="font-medium text-slate-700"
+                                >
+                                    Nama Lengkap
+                                </Label>
 
                                 <Input
                                     id="name"
-                                    className="mt-1 block w-full"
+                                    className="mt-1 block h-10 w-full rounded-xl border-slate-300 bg-white text-slate-900 focus:border-[#21477F] focus:ring-[#21477F]"
                                     defaultValue={auth.user.name}
                                     name="name"
                                     required
@@ -54,19 +95,24 @@ export default function Profile() {
                                 />
 
                                 <InputError
-                                    className="mt-2"
+                                    className="mt-1"
                                     message={errors.name}
                                 />
                             </div>
 
                             {/* ALAMAT EMAIL */}
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Alamat Email</Label>
+                                <Label
+                                    htmlFor="email"
+                                    className="font-medium text-slate-700"
+                                >
+                                    Alamat Email
+                                </Label>
 
                                 <Input
                                     id="email"
                                     type="email"
-                                    className="mt-1 block w-full"
+                                    className="mt-1 block h-10 w-full rounded-xl border-slate-300 bg-white text-slate-900 focus:border-[#21477F] focus:ring-[#21477F]"
                                     defaultValue={auth.user.email}
                                     name="email"
                                     required
@@ -75,30 +121,39 @@ export default function Profile() {
                                 />
 
                                 <InputError
-                                    className="mt-2"
+                                    className="mt-1"
                                     message={errors.email}
                                 />
                             </div>
 
                             {/* TOMBOL SIMPAN */}
-                            <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-4 pt-2">
                                 <Button
                                     type="submit"
                                     disabled={processing}
                                     data-test="update-profile-button"
+                                    className="rounded-xl bg-[#21477F] px-5 text-white hover:bg-[#1a3966]"
                                 >
                                     {processing
-                                        ? 'Menyimpan...'
-                                        : 'Simpan Perubahan'}
+                                        ? "Menyimpan..."
+                                        : "Simpan Perubahan"}
                                 </Button>
+
+                                {recentlySuccessful && (
+                                    <p className="text-sm font-medium text-emerald-600 transition-opacity duration-300">
+                                        ✓ Perubahan berhasil disimpan.
+                                    </p>
+                                )}
                             </div>
                         </>
                     )}
                 </Form>
-            </div>
 
-            {/* FITUR HAPUS AKUN TETAP DIPERTAHANKAN */}
-            <DeleteUser />
+                <Separator className="my-6 bg-slate-100" />
+
+                {/* FITUR HAPUS AKUN TETAP DIPERTAHANKAN */}
+                <DeleteUser />
+            </div>
         </>
     );
 }
@@ -106,7 +161,7 @@ export default function Profile() {
 Profile.layout = {
     breadcrumbs: [
         {
-            title: 'Pengaturan Profil',
+            title: "Pengaturan Profil",
             href: edit(),
         },
     ],

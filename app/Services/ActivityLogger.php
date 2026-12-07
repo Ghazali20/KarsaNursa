@@ -30,26 +30,49 @@ class ActivityLogger
                 ?? class_basename($subject).' #'.$subject->getKey();
         }
 
-        return ActivityLog::create([
-            'user_id' => $actor->id,
-            'user_name_snapshot' => $actor->name,
-            'user_role_snapshot' => $actor->role,
+        $category = match (true) {
+            str_starts_with($action, 'task_') => 'moderation',
+            str_starts_with($action, 'user_'), str_starts_with($action, 'verification_') => 'verification',
+            str_starts_with($action, 'payment_'), str_starts_with($action, 'ledger_') => 'ledger',
+            str_starts_with($action, 'dispute_') => 'dispute',
+            default => 'system',
+        };
 
+        $title = match ($action) {
+            'task_approved' => 'Tugas disetujui',
+            'task_rejected' => 'Tugas ditolak',
+            'task_suspended' => 'Tugas ditangguhkan',
+            'task_created', 'task_submitted' => 'Tugas baru diajukan',
+            default => ucfirst(str_replace('_', ' ', $action)),
+        };
+
+        $isSensitive = in_array($action, [
+            'task_approved',
+            'task_rejected',
+            'task_suspended',
+            'user_approved',
+            'user_rejected',
+        ], true);
+
+        $metadata = array_filter([
             'action' => $action,
-
-            'subject_type' => $subject !== null
-                ? class_basename($subject)
-                : null,
-
-            'subject_id' => $subject?->getKey(),
-            'subject_name_snapshot' => $subjectName,
-
-            'description' => $description,
+            'subject_name' => $subjectName,
+            'status_sebelum' => $oldValues['status'] ?? null,
+            'status_sesudah' => $newValues['status'] ?? null,
             'old_values' => $oldValues,
             'new_values' => $newValues,
-
-            'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
-        ]);
+        ], fn (mixed $value): bool => $value !== null);
+
+        return ActivityLog::record(
+            category: $category,
+            title: $title,
+            description: $description,
+            actor: $actor,
+            subject: $subject,
+            isSensitive: $isSensitive,
+            metadata: $metadata,
+            ipAddress: request()->ip(),
+        );
     }
 }

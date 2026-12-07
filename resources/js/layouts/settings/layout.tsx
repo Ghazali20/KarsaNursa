@@ -1,28 +1,27 @@
-import { Link } from '@inertiajs/react';
-import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { useCurrentUrl } from '@/hooks/use-current-url';
-import { cn, toUrl } from '@/lib/utils';
-import { edit as editAppearance } from '@/routes/appearance';
-import { edit } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
+import { Link } from "@inertiajs/react";
+import type { PropsWithChildren } from "react";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { useCurrentUrl } from "@/hooks/use-current-url";
+import { cn, toUrl } from "@/lib/utils";
+import { edit as editAppearance } from "@/routes/appearance";
+import { edit } from "@/routes/profile";
+import { edit as editSecurity } from "@/routes/security";
+import type { NavItem } from "@/types";
 
 const sidebarNavItems: NavItem[] = [
     {
-        title: 'Profile',
+        title: "Profile",
         href: edit(),
         icon: null,
     },
     {
-        title: 'Security',
+        title: "Security",
         href: editSecurity(),
         icon: null,
     },
     {
-        title: 'Appearance',
+        title: "Appearance",
         href: editAppearance(),
         icon: null,
     },
@@ -33,10 +32,15 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
     return (
         <div className="px-4 py-6">
-            <Heading
-                title="Settings"
-                description="Manage your profile and account settings"
-            />
+            <div className="mb-8 space-y-0.5">
+                <h2 className="text-xl font-semibold tracking-tight text-white">
+                    Pengaturan Akun
+                </h2>
+                <p className="text-sm text-white/80">
+                    Kelola informasi profil, keamanan kata sandi, dan tampilan
+                    akun KarsaNursa Anda.
+                </p>
+            </div>
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">
                 <aside className="w-full max-w-xl lg:w-48">
@@ -50,8 +54,8 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 size="sm"
                                 variant="ghost"
                                 asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': isCurrentOrParentUrl(item.href),
+                                className={cn("w-full justify-start", {
+                                    "bg-muted": isCurrentOrParentUrl(item.href),
                                 })}
                             >
                                 <Link href={item.href}>

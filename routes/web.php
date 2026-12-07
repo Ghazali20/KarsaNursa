@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
+use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\PaymentValidationController as AdminPaymentValidationController;
-use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\TaskReviewController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -388,23 +388,23 @@ Route::middleware(['auth'])->group(function () {
             // 4. SENGKETA & LAPORAN
             // ====================================
 
-            // Menampilkan daftar laporan pengguna.
+            // Menampilkan daftar sengketa & laporan pengguna.
             Route::get(
                 '/admin/reports',
-                [ReportController::class, 'index']
+                [AdminDisputeController::class, 'index']
             )->name('admin.reports.index');
 
-            // Menampilkan detail laporan.
-            Route::get(
-                '/admin/reports/{report}',
-                [ReportController::class, 'show']
-            )->name('admin.reports.show');
-
-            // Memperbarui status dan penanganan laporan.
+            // Memindahkan status sengketa ke dalam mediasi.
             Route::patch(
-                '/admin/reports/{report}/status',
-                [ReportController::class, 'updateStatus']
-            )->name('admin.reports.update-status');
+                '/admin/reports/{dispute}/mediate',
+                [AdminDisputeController::class, 'mediate']
+            )->name('admin.reports.mediate');
+
+            // Menyelesaikan sengketa dengan catatan keputusan.
+            Route::patch(
+                '/admin/reports/{dispute}/resolve',
+                [AdminDisputeController::class, 'resolve']
+            )->name('admin.reports.resolve');
 
             // ====================================
             // 5. LOG AKTIVITAS
