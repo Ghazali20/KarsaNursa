@@ -1,10 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    Bell,
     Briefcase,
     ChevronDown,
     ClipboardPlus,
     Download,
+    Flag,
     House,
     LayoutGrid,
     LogOut,
@@ -19,6 +19,9 @@ import React, { useState } from 'react';
 import { toast } from 'sonner';
 
 import karsaNusaLogo from '@/assets/karsanusa-logo.png';
+import DisputeReportModal from '@/components/dispute-report-modal';
+import EscrowTransferModal from '@/components/escrow-transfer-modal';
+import NotificationBell from '@/components/notification-bell';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -33,6 +36,7 @@ import {
 
 export type LedgerTransaction = {
     id: number;
+    applicationId?: number;
     code: string;
     taskTitle: string;
     workerName: string;
@@ -41,7 +45,14 @@ export type LedgerTransaction = {
     shortDate: string;
     hours: string;
     wage: number;
+    adminFee?: number;
+    totalPaidByEmployer?: number;
+    employerTransferProofUrl?: string | null;
+    adminDisbursementProofUrl?: string | null;
+    validationNote?: string | null;
+    statusKey?: string;
     status: string;
+    canUploadProof?: boolean;
     period: string;
 };
 
@@ -120,6 +131,11 @@ export default function EmployerPaymentsIndex({
     const businessName = user.business?.name || `${firstName} Official Store`;
 
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [disputeTarget, setDisputeTarget] =
+        useState<LedgerTransaction | null>(null);
+    const [escrowTarget, setEscrowTarget] = useState<LedgerTransaction | null>(
+        null,
+    );
 
     // Fungsi Export CSV
     function exportToCSV() {
@@ -218,36 +234,38 @@ export default function EmployerPaymentsIndex({
                     }`}
                 >
                     {/* Header Sidebar: Brand Logo */}
-                    <div className="flex h-[72px] items-center justify-between border-b border-[#DFE6ED] px-6">
-                        <Link
-                            href="/employer/dashboard"
-                            className="flex cursor-pointer items-center gap-2.5"
-                        >
-                            <img
-                                src={karsaNusaLogo}
-                                alt="Karsa Nusa"
-                                className="h-7 w-auto object-contain"
-                            />
-                        </Link>
+                    <div className="bg-white px-4 pt-6 pb-3">
+                        <div className="mb-4 flex items-center justify-between">
+                            <Link
+                                href="/employer/dashboard"
+                                className="inline-flex w-fit cursor-pointer items-center"
+                            >
+                                <img
+                                    src={karsaNusaLogo}
+                                    alt="Karsa Nusa"
+                                    className="h-auto w-[100px] object-contain"
+                                />
+                            </Link>
 
-                        <button
-                            type="button"
-                            onClick={() => setMobileMenuOpen(false)}
-                            className="rounded-lg p-1.5 text-[#607087] hover:bg-[#F7F9FB] lg:hidden"
-                            aria-label="Tutup menu"
-                        >
-                            <X className="size-5" />
-                        </button>
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="rounded-lg p-1.5 text-[#607087] hover:bg-[#F7F9FB] lg:hidden"
+                                aria-label="Tutup menu"
+                            >
+                                <X className="size-5" />
+                            </button>
+                        </div>
+
+                        <p className="px-3 text-[10px] font-bold tracking-[0.14em] text-[#93A2B5] uppercase">
+                            DASHBOARD UMKM
+                        </p>
                     </div>
 
                     {/* Menu Navigasi Sidebar */}
-                    <div className="flex flex-1 flex-col justify-between overflow-y-auto px-4 py-5">
+                    <div className="flex flex-1 flex-col justify-between overflow-y-auto px-4 pt-2 pb-5">
                         <div>
-                            <p className="px-3 text-[10px] font-bold tracking-[0.14em] text-[#93A2B5] uppercase">
-                                DASHBOARD UMKM
-                            </p>
-
-                            <nav className="mt-3 space-y-1">
+                            <nav className="space-y-1">
                                 {/* Dashboard */}
                                 <Link
                                     href="/employer/dashboard"
@@ -342,16 +360,7 @@ export default function EmployerPaymentsIndex({
                         </div>
 
                         <div className="flex items-center gap-3 sm:gap-4">
-                            <Link
-                                href="/employer/applications"
-                                className="relative flex size-10 items-center justify-center rounded-xl text-[#607087] transition hover:bg-[#F7F9FB] hover:text-[#17233A]"
-                                aria-label="Notifikasi"
-                            >
-                                <Bell className="size-5" />
-                                {pendingCount > 0 && (
-                                    <span className="absolute top-2 right-2 size-2 rounded-full bg-[#D98A48]" />
-                                )}
-                            </Link>
+                            <NotificationBell role="employer" />
 
                             <div className="h-7 w-px bg-[#DFE6ED]" />
 
@@ -603,8 +612,20 @@ export default function EmployerPaymentsIndex({
                                                 <th className="px-4 py-3">
                                                     JAM
                                                 </th>
+                                                <th className="px-4 py-3 text-right">
+                                                    UPAH WORKER
+                                                </th>
+                                                <th className="px-4 py-3 text-right">
+                                                    BIAYA ADMIN (5%)
+                                                </th>
+                                                <th className="px-4 py-3 text-right">
+                                                    TOTAL TRANSFER
+                                                </th>
+                                                <th className="px-4 py-3">
+                                                    STATUS &amp; BUKTI
+                                                </th>
                                                 <th className="rounded-r-lg px-4 py-3 text-right">
-                                                    UPAH
+                                                    AKSI
                                                 </th>
                                             </tr>
                                         </thead>
@@ -648,6 +669,113 @@ export default function EmployerPaymentsIndex({
                                                     <td className="px-4 py-3.5 text-right font-bold text-[#17233A]">
                                                         {formatRupiah(row.wage)}
                                                     </td>
+
+                                                    <td className="px-4 py-3.5 text-right text-[#607087]">
+                                                        {formatRupiah(
+                                                            row.adminFee ??
+                                                                Math.round(
+                                                                    row.wage *
+                                                                        0.05,
+                                                                ),
+                                                        )}
+                                                    </td>
+
+                                                    <td className="px-4 py-3.5 text-right font-extrabold text-[#173765]">
+                                                        {formatRupiah(
+                                                            row.totalPaidByEmployer ??
+                                                                row.wage +
+                                                                    Math.round(
+                                                                        row.wage *
+                                                                            0.05,
+                                                                    ),
+                                                        )}
+                                                    </td>
+
+                                                    <td className="px-4 py-3.5">
+                                                        <div className="space-y-1">
+                                                            <span
+                                                                className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                                                    row.statusKey ===
+                                                                        'disbursed' ||
+                                                                    row.statusKey ===
+                                                                        'paid'
+                                                                        ? 'bg-emerald-50 text-emerald-700'
+                                                                        : row.statusKey ===
+                                                                            'pending_admin_validation'
+                                                                          ? 'bg-amber-50 text-amber-800'
+                                                                          : row.statusKey ===
+                                                                              'validated_by_admin'
+                                                                            ? 'bg-sky-100 text-sky-800'
+                                                                            : row.statusKey ===
+                                                                                'rejected'
+                                                                              ? 'bg-rose-50 text-rose-700'
+                                                                              : 'bg-slate-100 text-slate-600'
+                                                                }`}
+                                                            >
+                                                                {row.status}
+                                                            </span>
+                                                            {row.employerTransferProofUrl && (
+                                                                <div>
+                                                                    <a
+                                                                        href={
+                                                                            row.employerTransferProofUrl
+                                                                        }
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        className="text-[11px] font-semibold text-[#173765] hover:underline"
+                                                                    >
+                                                                        Lihat
+                                                                        Bukti
+                                                                        Transfer
+                                                                    </a>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </td>
+
+                                                    <td className="px-4 py-3.5 text-right">
+                                                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                                            {row.canUploadProof &&
+                                                                row.applicationId && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            setEscrowTarget(
+                                                                                row,
+                                                                            )
+                                                                        }
+                                                                        className="cursor-pointer rounded-lg bg-[#173765] px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-[#21477F]"
+                                                                    >
+                                                                        {row.statusKey ===
+                                                                        'rejected'
+                                                                            ? 'Upload Ulang'
+                                                                            : 'Upload Bukti'}
+                                                                    </button>
+                                                                )}
+
+                                                            {row.applicationId ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setDisputeTarget(
+                                                                            row,
+                                                                        )
+                                                                    }
+                                                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100"
+                                                                >
+                                                                    <Flag className="size-3" />
+                                                                    <span>
+                                                                        Laporkan
+                                                                        Masalah
+                                                                    </span>
+                                                                </button>
+                                                            ) : (
+                                                                <span className="text-[11px] text-[#93A2B5]">
+                                                                    -
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -658,6 +786,46 @@ export default function EmployerPaymentsIndex({
                     </main>
                 </div>
             </div>
+            <EscrowTransferModal
+                open={escrowTarget !== null}
+                onClose={() => setEscrowTarget(null)}
+                submitUrl={
+                    escrowTarget?.applicationId
+                        ? `/employer/applications/${escrowTarget.applicationId}/mark-paid`
+                        : ''
+                }
+                taskTitle={escrowTarget?.taskTitle ?? ''}
+                workerName={escrowTarget?.workerName ?? ''}
+                amount={escrowTarget?.wage ?? 0}
+                adminFee={
+                    escrowTarget?.adminFee ??
+                    Math.round((escrowTarget?.wage ?? 0) * 0.05)
+                }
+                totalPaidByEmployer={
+                    escrowTarget?.totalPaidByEmployer ??
+                    (escrowTarget?.wage ?? 0) +
+                        Math.round((escrowTarget?.wage ?? 0) * 0.05)
+                }
+                validationNote={escrowTarget?.validationNote}
+            />
+
+            <DisputeReportModal
+                open={disputeTarget !== null}
+                onClose={() => setDisputeTarget(null)}
+                submitUrl={
+                    disputeTarget?.applicationId
+                        ? `/employer/applications/${disputeTarget.applicationId}/disputes`
+                        : ''
+                }
+                contextTitle={disputeTarget?.taskTitle ?? ''}
+                subtitle={disputeTarget?.workerName}
+                categories={[
+                    'Ketidaksesuaian durasi kerja',
+                    'Hasil kerja tidak sesuai instruksi',
+                    'Pekerja tidak hadir',
+                    'Lainnya',
+                ]}
+            />
         </>
     );
 }

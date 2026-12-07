@@ -1,7 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Bell,
     Briefcase,
     CheckCircle2,
     ChevronDown,
@@ -29,6 +28,8 @@ import { toast } from 'sonner';
 
 import karsaNusaLogo from '@/assets/karsanusa-logo.png';
 import DisputeReportModal from '@/components/dispute-report-modal';
+import EscrowTransferModal from '@/components/escrow-transfer-modal';
+import NotificationBell from '@/components/notification-bell';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -42,8 +43,14 @@ import {
 // ==========================================
 
 export type ApplicationPayment = {
+    id?: number | null;
     status: string;
+    statusLabel?: string;
     amount: number;
+    adminFee?: number;
+    totalPaidByEmployer?: number;
+    employerTransferProofUrl?: string | null;
+    validationNote?: string | null;
     paidAt?: string | null;
 };
 
@@ -206,7 +213,9 @@ export default function EmployerTaskApplications({
     // State Navigasi & Action
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [processingId, setProcessingId] = useState<number | null>(null);
-    const [approvingId, setApprovingId] = useState<number | null>(null);
+    const [escrowTarget, setEscrowTarget] = useState<ApplicationItem | null>(
+        null,
+    );
 
     // Modal Profil Detail
     const [profileTarget, setProfileTarget] = useState<ApplicationItem | null>(
@@ -326,40 +335,6 @@ export default function EmployerTaskApplications({
         );
     }
 
-    // Handler Setujui Hasil Pekerjaan & Berikan Upah
-    function handleApproveWork(application: ApplicationItem) {
-        if (approvingId !== null) return;
-        setApprovingId(application.id);
-
-        router.patch(
-            `/employer/tasks/${task.id}/applications/${application.id}/approve-work`,
-            {},
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    toast.success(
-                        `Hasil pekerjaan ${application.workerName} disetujui!`,
-                        {
-                            description:
-                                'Upah pekerja telah berhasil dicatat sebagai lunas.',
-                        },
-                    );
-                    router.reload({ only: ['task', 'applications'] });
-                },
-                onError: (responseErrors) => {
-                    const msg =
-                        responseErrors.payment ||
-                        responseErrors.application ||
-                        'Gagal menyetujui hasil kerja.';
-                    toast.error('Gagal Memproses Upah', {
-                        description: String(msg),
-                    });
-                },
-                onFinish: () => setApprovingId(null),
-            },
-        );
-    }
-
     // Konfirmasi Kirim Saran / Catatan Perbaikan
     function handleSendFeedback() {
         if (!feedbackTarget || feedbackProcessing) return;
@@ -426,36 +401,38 @@ export default function EmployerTaskApplications({
                     }`}
                 >
                     {/* Header Sidebar: Brand Logo */}
-                    <div className="flex h-[72px] items-center justify-between border-b border-[#DFE6ED] px-6">
-                        <Link
-                            href="/employer/dashboard"
-                            className="flex items-center gap-2.5"
-                        >
-                            <img
-                                src={karsaNusaLogo}
-                                alt="Karsa Nusa"
-                                className="h-7 w-auto object-contain"
-                            />
-                        </Link>
+                    <div className="bg-white px-4 pt-6 pb-3">
+                        <div className="mb-4 flex items-center justify-between">
+                            <Link
+                                href="/employer/dashboard"
+                                className="inline-flex w-fit cursor-pointer items-center"
+                            >
+                                <img
+                                    src={karsaNusaLogo}
+                                    alt="Karsa Nusa"
+                                    className="h-auto w-[100px] object-contain"
+                                />
+                            </Link>
 
-                        <button
-                            type="button"
-                            onClick={() => setMobileMenuOpen(false)}
-                            className="rounded-lg p-1.5 text-[#607087] hover:bg-[#F7F9FB] lg:hidden"
-                            aria-label="Tutup menu"
-                        >
-                            <X className="size-5" />
-                        </button>
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="rounded-lg p-1.5 text-[#607087] hover:bg-[#F7F9FB] lg:hidden"
+                                aria-label="Tutup menu"
+                            >
+                                <X className="size-5" />
+                            </button>
+                        </div>
+
+                        <p className="px-3 text-[10px] font-bold tracking-[0.14em] text-[#93A2B5] uppercase">
+                            DASHBOARD UMKM
+                        </p>
                     </div>
 
                     {/* Menu Navigasi Sidebar */}
-                    <div className="flex flex-1 flex-col justify-between overflow-y-auto px-4 py-5">
+                    <div className="flex flex-1 flex-col justify-between overflow-y-auto px-4 pt-2 pb-5">
                         <div>
-                            <p className="px-3 text-[10px] font-bold tracking-[0.14em] text-[#93A2B5] uppercase">
-                                DASHBOARD UMKM
-                            </p>
-
-                            <nav className="mt-3 space-y-1">
+                            <nav className="space-y-1">
                                 {/* Dashboard */}
                                 <Link
                                     href="/employer/dashboard"
@@ -550,16 +527,7 @@ export default function EmployerTaskApplications({
                         </div>
 
                         <div className="flex items-center gap-3 sm:gap-4">
-                            <Link
-                                href="/employer/applications"
-                                className="relative flex size-10 items-center justify-center rounded-xl text-[#607087] transition hover:bg-[#F7F9FB] hover:text-[#17233A]"
-                                aria-label="Notifikasi Pelamar"
-                            >
-                                <Bell className="size-5" />
-                                {task.pendingCount > 0 && (
-                                    <span className="absolute top-2 right-2 size-2 rounded-full bg-[#D98A48]" />
-                                )}
-                            </Link>
+                            <NotificationBell role="employer" />
 
                             <div className="h-7 w-px bg-[#DFE6ED]" />
 
@@ -762,11 +730,20 @@ export default function EmployerTaskApplications({
                                         application.status === 'rejected';
                                     const isProcessing =
                                         processingId === application.id;
-                                    const isApproving =
-                                        approvingId === application.id;
 
+                                    const paymentStatus =
+                                        application.payment?.status ??
+                                        'pending_employer_transfer';
                                     const isPaid =
-                                        application.payment?.status === 'paid';
+                                        paymentStatus === 'paid' ||
+                                        paymentStatus === 'disbursed';
+                                    const isWaitingValidation =
+                                        paymentStatus ===
+                                        'pending_admin_validation';
+                                    const isValidatedByAdmin =
+                                        paymentStatus === 'validated_by_admin';
+                                    const isPaymentRejected =
+                                        paymentStatus === 'rejected';
                                     const wageAmount =
                                         application.payment?.amount ??
                                         task.wageAmount ??
@@ -1235,15 +1212,15 @@ export default function EmployerTaskApplications({
                                                                     </div>
                                                                 </div>
 
-                                                                <div className="flex items-center gap-2 self-end sm:self-auto">
+                                                                <div className="flex flex-wrap items-center justify-end gap-2 self-end sm:self-auto">
                                                                     {isPaid ? (
                                                                         <div className="flex items-center gap-2">
                                                                             <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#DCFCE7] px-3.5 py-2 text-xs font-bold text-[#166534]">
                                                                                 <CheckCircle2 className="size-4 text-[#166534]" />
                                                                                 <span>
-                                                                                    Upah
-                                                                                    Telah
-                                                                                    Dibayarkan
+                                                                                    Diteruskan
+                                                                                    ke
+                                                                                    Pekerja
                                                                                 </span>
                                                                             </span>
                                                                             {application
@@ -1260,6 +1237,25 @@ export default function EmployerTaskApplications({
                                                                                 </span>
                                                                             )}
                                                                         </div>
+                                                                    ) : isWaitingValidation ? (
+                                                                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800">
+                                                                            <Clock className="size-4" />
+                                                                            <span>
+                                                                                Menunggu
+                                                                                Validasi
+                                                                                Admin
+                                                                            </span>
+                                                                        </span>
+                                                                    ) : isValidatedByAdmin ? (
+                                                                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-sky-100 px-3.5 py-2 text-xs font-bold text-sky-800">
+                                                                            <CheckCircle2 className="size-4" />
+                                                                            <span>
+                                                                                Divalidasi
+                                                                                Admin
+                                                                                (Proses
+                                                                                Cair)
+                                                                            </span>
+                                                                        </span>
                                                                     ) : (
                                                                         <>
                                                                             <button
@@ -1284,21 +1280,18 @@ export default function EmployerTaskApplications({
 
                                                                             <button
                                                                                 type="button"
-                                                                                disabled={
-                                                                                    isApproving
-                                                                                }
                                                                                 onClick={() =>
-                                                                                    handleApproveWork(
+                                                                                    setEscrowTarget(
                                                                                         application,
                                                                                     )
                                                                                 }
-                                                                                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#173765] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#21477F] disabled:opacity-50"
+                                                                                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#173765] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#21477F]"
                                                                             >
                                                                                 <CheckCircle2 className="size-4" />
                                                                                 <span>
-                                                                                    {isApproving
-                                                                                        ? 'Memproses...'
-                                                                                        : 'Setujui & Berikan Upah'}
+                                                                                    {isPaymentRejected
+                                                                                        ? 'Upload Ulang Bukti Transfer'
+                                                                                        : 'Setujui & Transfer ke Admin'}
                                                                                 </span>
                                                                             </button>
                                                                         </>
@@ -1718,6 +1711,37 @@ export default function EmployerTaskApplications({
                     </div>
                 </div>
             )}
+            <EscrowTransferModal
+                open={escrowTarget !== null}
+                onClose={() => setEscrowTarget(null)}
+                submitUrl={
+                    escrowTarget
+                        ? `/employer/tasks/${task.id}/applications/${escrowTarget.id}/approve-work`
+                        : ''
+                }
+                taskTitle={task.title}
+                workerName={escrowTarget?.workerName ?? ''}
+                amount={escrowTarget?.payment?.amount ?? task.wageAmount ?? 0}
+                adminFee={
+                    escrowTarget?.payment?.adminFee ??
+                    Math.round(
+                        (escrowTarget?.payment?.amount ??
+                            task.wageAmount ??
+                            0) * 0.05,
+                    )
+                }
+                totalPaidByEmployer={
+                    escrowTarget?.payment?.totalPaidByEmployer ??
+                    (escrowTarget?.payment?.amount ?? task.wageAmount ?? 0) +
+                        Math.round(
+                            (escrowTarget?.payment?.amount ??
+                                task.wageAmount ??
+                                0) * 0.05,
+                        )
+                }
+                validationNote={escrowTarget?.payment?.validationNote}
+            />
+
             <DisputeReportModal
                 open={disputeTarget !== null}
                 onClose={() => setDisputeTarget(null)}
@@ -1728,6 +1752,12 @@ export default function EmployerTaskApplications({
                 }
                 contextTitle={task.title}
                 subtitle={disputeTarget?.workerName}
+                categories={[
+                    'Ketidaksesuaian durasi kerja',
+                    'Hasil kerja tidak sesuai instruksi',
+                    'Pekerja tidak hadir',
+                    'Lainnya',
+                ]}
             />
         </>
     );

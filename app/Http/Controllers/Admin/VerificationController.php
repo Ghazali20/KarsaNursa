@@ -7,18 +7,25 @@ use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\VerificationDocument;
+<<<<<<< HEAD
 use App\Services\ActivityLogger;
+=======
+use App\Notifications\AccountVerificationStatusNotification;
+use App\Notifications\PlatformNotification;
+>>>>>>> a7f58c2 (feat: add escrow payment flow, worker payout bank details, multi-worker quota handling, and account notifications)
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class VerificationController extends Controller
 {
@@ -269,6 +276,7 @@ class VerificationController extends Controller
         $queue = $accounts
             ->with([
                 'business:id,user_id,name',
+                'workerProfile:id,user_id,bank_name,account_number,account_holder_name',
                 'verificationDocuments' => function ($query): void {
                     $query->latest('id');
                 },
@@ -328,6 +336,9 @@ class VerificationController extends Controller
                     'email' => $user->email,
                     'role' => $user->role,
                     'businessName' => $user->business->name ?? null,
+                    'bankName' => $user->workerProfile?->bank_name,
+                    'accountNumber' => $user->workerProfile?->account_number,
+                    'accountHolderName' => $user->workerProfile?->account_holder_name,
                     'accountStatus' => $accountStatus,
 
                     'documentId' => $pendingDocument?->id,
@@ -410,6 +421,20 @@ class VerificationController extends Controller
             ipAddress: $request->ip(),
         );
 
+        if ($owner instanceof User && $owner->role === 'employer') {
+            PlatformNotification::sendToUser(
+                user: $owner,
+                type: 'verification',
+                title: 'Dokumen verifikasi disetujui',
+                message: "Dokumen {$document->document_type} usaha Anda telah disetujui Admin.",
+                url: '/employer/dashboard',
+            );
+        }
+
+        if ($owner instanceof User && $owner->verification_status === 'approved') {
+            $this->sendVerificationEmail($owner, 'approved', null);
+        }
+
         return to_route('admin.users.index')
             ->with('success', 'Dokumen berhasil diverifikasi.');
     }
@@ -462,6 +487,20 @@ class VerificationController extends Controller
             ],
             ipAddress: $request->ip(),
         );
+
+        if ($owner instanceof User && $owner->role === 'employer') {
+            PlatformNotification::sendToUser(
+                user: $owner,
+                type: 'verification',
+                title: 'Dokumen verifikasi ditolak',
+                message: "Dokumen {$document->document_type} ditolak: {$validated['review_notes']}",
+                url: '/employer/dashboard',
+            );
+        }
+
+        if ($owner instanceof User) {
+            $this->sendVerificationEmail($owner, 'rejected', $validated['review_notes']);
+        }
 
         return to_route('admin.users.index')
             ->with('success', 'Dokumen berhasil ditolak.');
@@ -612,6 +651,18 @@ class VerificationController extends Controller
             ipAddress: $request->ip(),
         );
 
+        if ($user->role === 'employer') {
+            PlatformNotification::sendToUser(
+                user: $user,
+                type: 'verification',
+                title: 'Akun UMKM disetujui',
+                message: 'Akun usaha Anda telah diverifikasi dan disetujui Admin.',
+                url: '/employer/dashboard',
+            );
+        }
+
+        $this->sendVerificationEmail($user, 'approved', null);
+
         return to_route('admin.dashboard')
             ->with('success', 'Akun berhasil disetujui.');
     }
@@ -659,6 +710,18 @@ class VerificationController extends Controller
             ],
             ipAddress: $request->ip(),
         );
+
+        if ($user->role === 'employer') {
+            PlatformNotification::sendToUser(
+                user: $user,
+                type: 'verification',
+                title: 'Verifikasi akun ditolak',
+                message: "Pengajuan verifikasi akun UMKM ditolak: {$validated['review_notes']}",
+                url: '/employer/dashboard',
+            );
+        }
+
+        $this->sendVerificationEmail($user, 'rejected', $validated['review_notes']);
 
         return to_route('admin.dashboard')
             ->with('success', 'Akun berhasil ditolak.');
@@ -796,5 +859,22 @@ class VerificationController extends Controller
                 ]
             );
         });
+    }
+
+    private function sendVerificationEmail(
+        User $user,
+        string $status,
+        ?string $reason,
+    ): void {
+        try {
+            $user->notify(new AccountVerificationStatusNotification($status, $reason));
+        } catch (Throwable $exception) {
+            Log::error('Gagal mengirim email status verifikasi akun.', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'status' => $status,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 }

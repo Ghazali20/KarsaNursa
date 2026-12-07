@@ -18,6 +18,16 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request): Response
     {
+        return Inertia::render('employer/dashboard', $this->buildDashboardData($request));
+    }
+
+    /**
+     * Menyusun data lengkap Dashboard UMKM.
+     *
+     * @return array<string, mixed>
+     */
+    public function buildDashboardData(Request $request): array
+    {
         Carbon::setLocale('id');
 
         /** @var User $user */
@@ -69,7 +79,7 @@ class DashboardController extends Controller
                             ->where('ends_at', '<=', $now);
                     })
                     ->orWhereHas('applications.payment', function ($pq) use ($startOfMonth, $endOfMonth) {
-                        $pq->where('status', TaskPaymentStatus::Paid->value)
+                        $pq->whereIn('status', TaskPaymentStatus::settledValues())
                             ->whereBetween('paid_at', [$startOfMonth, $endOfMonth]);
                     });
             })
@@ -80,7 +90,7 @@ class DashboardController extends Controller
             ->where(function ($query) use ($startOfLastMonth, $endOfLastMonth) {
                 $query->whereBetween('ends_at', [$startOfLastMonth, $endOfLastMonth])
                     ->orWhereHas('applications.payment', function ($pq) use ($startOfLastMonth, $endOfLastMonth) {
-                        $pq->where('status', TaskPaymentStatus::Paid->value)
+                        $pq->whereIn('status', TaskPaymentStatus::settledValues())
                             ->whereBetween('paid_at', [$startOfLastMonth, $endOfLastMonth]);
                     });
             })
@@ -97,7 +107,7 @@ class DashboardController extends Controller
         // 4. BIAYA TENAGA KERJA BULAN BERJALAN
         // ==========================================
         $monthlyExpenses = (int) TaskPayment::query()
-            ->where('status', TaskPaymentStatus::Paid->value)
+            ->whereIn('status', TaskPaymentStatus::settledValues())
             ->where(function ($query) use ($startOfMonth, $endOfMonth) {
                 $query->whereBetween('paid_at', [$startOfMonth, $endOfMonth])
                     ->orWhere(function ($sq) use ($startOfMonth, $endOfMonth) {
@@ -114,7 +124,7 @@ class DashboardController extends Controller
             ->sum('amount');
 
         $lastMonthExpenses = (int) TaskPayment::query()
-            ->where('status', TaskPaymentStatus::Paid->value)
+            ->whereIn('status', TaskPaymentStatus::settledValues())
             ->where(function ($query) use ($startOfLastMonth, $endOfLastMonth) {
                 $query->whereBetween('paid_at', [$startOfLastMonth, $endOfLastMonth])
                     ->orWhere(function ($sq) use ($startOfLastMonth, $endOfLastMonth) {
@@ -148,7 +158,7 @@ class DashboardController extends Controller
             $mEnd = $monthDate->copy()->endOfMonth();
 
             $sum = (int) TaskPayment::query()
-                ->where('status', TaskPaymentStatus::Paid->value)
+                ->whereIn('status', TaskPaymentStatus::settledValues())
                 ->where(function ($query) use ($mStart, $mEnd) {
                     $query->whereBetween('paid_at', [$mStart, $mEnd])
                         ->orWhere(function ($sq) use ($mStart, $mEnd) {
@@ -175,7 +185,7 @@ class DashboardController extends Controller
         $prev6MonthsStart = $now->copy()->subMonths(11)->startOfMonth();
         $prev6MonthsEnd = $now->copy()->subMonths(6)->endOfMonth();
         $prev6MonthsExpense = (int) TaskPayment::query()
-            ->where('status', TaskPaymentStatus::Paid->value)
+            ->whereIn('status', TaskPaymentStatus::settledValues())
             ->where(function ($query) use ($prev6MonthsStart, $prev6MonthsEnd) {
                 $query->whereBetween('paid_at', [$prev6MonthsStart, $prev6MonthsEnd])
                     ->orWhere(function ($sq) use ($prev6MonthsStart, $prev6MonthsEnd) {
@@ -280,7 +290,7 @@ class DashboardController extends Controller
                 $completedTasks = TaskApplication::query()
                     ->where('worker_id', $application->worker_id)
                     ->where('status', 'accepted')
-                    ->whereHas('payment', fn ($q) => $q->where('status', TaskPaymentStatus::Paid->value))
+                    ->whereHas('payment', fn ($q) => $q->whereIn('status', TaskPaymentStatus::settledValues()))
                     ->count();
 
                 return [
@@ -339,7 +349,7 @@ class DashboardController extends Controller
                 'shortDate' => $date ? $date->translatedFormat('d M') : '-',
                 'hours' => $hours,
                 'wage' => (int) $payment->amount,
-                'status' => $payment->status === TaskPaymentStatus::Paid->value ? 'Disetujui' : 'Menunggu',
+                'status' => in_array($payment->status, TaskPaymentStatus::settledValues(), true) ? 'Disetujui' : 'Menunggu',
                 'period' => $date ? $date->translatedFormat('F Y') : Carbon::now()->translatedFormat('F Y'),
             ];
         })->values()->all();
@@ -362,7 +372,7 @@ class DashboardController extends Controller
             ->values()
             ->all();
 
-        return Inertia::render('employer/dashboard', [
+        return [
             'user' => [
                 'name' => $user->name,
                 'email' => $user->email,
@@ -391,7 +401,7 @@ class DashboardController extends Controller
             'recentApplicants' => $recentApplicants,
             'recentTransactions' => $recentTransactions,
             'recentTasks' => $recentTasks,
-        ]);
+        ];
     }
 
     private function getInitials(string $name): string

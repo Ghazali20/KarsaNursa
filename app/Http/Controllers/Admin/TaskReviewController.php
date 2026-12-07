@@ -6,8 +6,12 @@ use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Task;
+<<<<<<< HEAD
 use App\Models\User;
 use App\Services\ActivityLogger;
+=======
+use App\Notifications\PlatformNotification;
+>>>>>>> a7f58c2 (feat: add escrow payment flow, worker payout bank details, multi-worker quota handling, and account notifications)
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -271,6 +275,15 @@ class TaskReviewController extends Controller
             ipAddress: $request->ip(),
         );
 
+        $task->loadMissing('business.user');
+        PlatformNotification::sendToUser(
+            user: $task->business->user,
+            type: 'moderation',
+            title: 'Tugas disetujui & dipublikasikan',
+            message: "Tugas \"{$task->title}\" telah disetujui Admin dan kini tampil ke pencari kerja.",
+            url: '/employer/tasks',
+        );
+
         return to_route('admin.tasks.index')->with(
             'success',
             'Tugas berhasil disetujui dan telah dipublikasikan kepada pekerja.'
@@ -334,6 +347,15 @@ class TaskReviewController extends Controller
                 'alasan' => $validated['admin_note'],
             ],
             ipAddress: $request->ip(),
+        );
+
+        $task->loadMissing('business.user');
+        PlatformNotification::sendToUser(
+            user: $task->business->user,
+            type: 'moderation',
+            title: 'Tugas ditolak Admin',
+            message: "Tugas \"{$task->title}\" ditolak: {$validated['admin_note']}",
+            url: '/employer/tasks',
         );
 
         return to_route('admin.tasks.index')->with(

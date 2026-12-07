@@ -9,6 +9,7 @@ use App\Models\Business;
 use App\Models\User;
 use App\Models\VerificationDocument;
 use App\Models\WorkerProfile;
+use App\Notifications\PlatformNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -46,6 +47,26 @@ class CreateNewUser implements CreatesNewUsers
                 Rule::in(['ktp', 'ktm']),
             ],
 
+            'bank_name' => [
+                'nullable',
+                'required_if:role,worker',
+                'string',
+                'max:100',
+            ],
+
+            'account_number' => [
+                'nullable',
+                'required_if:role,worker',
+                'digits_between:8,20',
+            ],
+
+            'account_holder_name' => [
+                'nullable',
+                'required_if:role,worker',
+                'string',
+                'max:150',
+            ],
+
             'business_name' => [
                 'nullable',
                 'required_if:role,employer',
@@ -70,6 +91,10 @@ class CreateNewUser implements CreatesNewUsers
         ], [
             'phone.required' => 'Nomor telepon wajib diisi.',
             'phone.unique' => 'Nomor telepon ini sudah terdaftar. Gunakan nomor lain.',
+            'bank_name.required_if' => 'Pilih bank atau e-wallet untuk pencairan upah.',
+            'account_number.required_if' => 'Nomor rekening atau e-wallet wajib diisi.',
+            'account_number.digits_between' => 'Nomor rekening harus berupa angka 8 sampai 20 digit.',
+            'account_holder_name.required_if' => 'Nama pemilik rekening wajib diisi.',
             'password.min' => 'Kata sandi minimal harus terdiri dari 8 karakter.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
@@ -89,6 +114,9 @@ class CreateNewUser implements CreatesNewUsers
                 WorkerProfile::create([
                     'user_id' => $user->id,
                     'identity_type' => $validated['identity_type'],
+                    'bank_name' => $validated['bank_name'],
+                    'account_number' => $validated['account_number'],
+                    'account_holder_name' => $validated['account_holder_name'],
                 ]);
 
                 $documentType = $validated['identity_type'];
@@ -147,6 +175,13 @@ class CreateNewUser implements CreatesNewUsers
                 'peran' => $user->role,
                 'metode' => 'manual',
             ],
+        );
+
+        PlatformNotification::sendToAdmins(
+            type: 'verification',
+            title: 'Pendaftaran & dokumen baru',
+            message: "{$user->name} ({$roleLabel}) mengunggah dokumen verifikasi baru.",
+            url: '/admin/users',
         );
 
         return $user;

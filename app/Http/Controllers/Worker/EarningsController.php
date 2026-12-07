@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Worker;
 
+use App\Enums\TaskPaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\TaskApplication;
 use Illuminate\Http\Request;
@@ -33,15 +34,15 @@ class EarningsController extends Controller
         $now = Carbon::now();
 
         $availableEarnings = $applications
-            ->filter(fn (TaskApplication $app): bool => $app->payment?->status === 'paid')
+            ->filter(fn (TaskApplication $app): bool => in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true))
             ->sum(fn (TaskApplication $app): int => (int) ($app->payment->amount ?? $app->task->wage_amount ?? 0));
 
         $monthlyEarnings = $applications
             ->filter(function (TaskApplication $app) use ($now): bool {
-                if ($app->payment?->status !== 'paid') {
+                if (! in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true)) {
                     return false;
                 }
-                $paidDate = $app->payment->paid_at ?? $app->updated_at;
+                $paidDate = $app->payment->disbursed_at ?? $app->payment->paid_at ?? $app->updated_at;
 
                 return $paidDate !== null
                     && $paidDate->year === $now->year
@@ -56,24 +57,34 @@ class EarningsController extends Controller
                 return max(60, (int) $minutes);
             }
 
-            return $app->payment?->status === 'paid' ? 240 : 0;
+            return in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true) ? 240 : 0;
         });
 
         $completedCount = $applications
-            ->filter(fn (TaskApplication $app): bool => $app->payment?->status === 'paid')
+            ->filter(fn (TaskApplication $app): bool => in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true))
             ->count();
 
         $items = $applications->map(function (TaskApplication $app): array {
-            $isPaid = $app->payment?->status === 'paid';
+            $paymentStatus = $app->payment?->status;
+            $isPaid = in_array($paymentStatus, TaskPaymentStatus::settledValues(), true);
             $isSubmitted = $app->proof_submitted_at !== null;
 
             $statusKey = $isPaid
                 ? 'approved'
-                : ($isSubmitted ? 'processing' : 'pending');
+                : (in_array($paymentStatus, [
+                    TaskPaymentStatus::PendingAdminValidation->value,
+                    TaskPaymentStatus::ValidatedByAdmin->value,
+                ], true) || $isSubmitted
+                    ? 'processing'
+                    : 'pending');
 
-            $statusText = $isPaid
-                ? 'Disetujui'
-                : ($isSubmitted ? 'Diproses' : 'Berjalan');
+            $statusText = match ($paymentStatus) {
+                TaskPaymentStatus::Paid->value, TaskPaymentStatus::Disbursed->value => 'Sudah Ditransfer',
+                TaskPaymentStatus::ValidatedByAdmin->value => 'Divalidasi Admin',
+                TaskPaymentStatus::PendingAdminValidation->value => 'Menunggu Validasi Admin',
+                TaskPaymentStatus::Rejected->value => 'Bukti Transfer Ditolak',
+                default => $isSubmitted ? 'Menunggu Transfer UMKM' : 'Berjalan',
+            };
 
             $dateRef = $app->payment->paid_at
                 ?? $app->proof_submitted_at

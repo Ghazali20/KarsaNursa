@@ -1,19 +1,20 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router } from "@inertiajs/react";
 import {
     ArrowRight,
     ChevronDown,
     FileText,
     ShieldCheck,
     X,
-} from 'lucide-react';
-import React, { useState, type FormEvent } from 'react';
-import { toast } from 'sonner';
+} from "lucide-react";
+import React, { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import EmployerDashboard, { type EmployerDashboardProps } from "../dashboard";
 
 // ==========================================
 // TIPE & KONSTANTA
 // ==========================================
 
-type Action = 'draft' | 'publish';
+type Action = "draft" | "publish";
 
 type TaskForm = {
     title: string;
@@ -34,41 +35,41 @@ type TaskForm = {
 };
 
 const categories = [
-    'Katering',
-    'Kuliner',
-    'Retail',
-    'Administrasi',
-    'Logistik',
-    'Lainnya',
+    "Katering",
+    "Kuliner",
+    "Retail",
+    "Administrasi",
+    "Logistik",
+    "Lainnya",
 ];
 
 // Fallback koordinat default di balik layar (tanpa input UI)
-const DEFAULT_LATITUDE = '-6.2088';
-const DEFAULT_LONGITUDE = '106.8456';
+const DEFAULT_LATITUDE = "-6.2088";
+const DEFAULT_LONGITUDE = "106.8456";
 
 // Styling kelas input terstandar
 const inputClass =
-    'mt-1.5 block h-10 w-full rounded-xl border border-[#DFE6ED] bg-white px-3.5 text-xs sm:text-sm text-[#17233A] outline-none transition placeholder:text-[#93A2B5] focus:border-[#173765] focus:ring-2 focus:ring-[#173765]/10';
+    "mt-1.5 block h-10 w-full rounded-xl border border-[#DFE6ED] bg-white px-3.5 text-xs sm:text-sm text-[#17233A] outline-none transition placeholder:text-[#93A2B5] focus:border-[#173765] focus:ring-2 focus:ring-[#173765]/10";
 
-const labelClass = 'block text-xs font-semibold text-[#17233A]';
+const labelClass = "block text-xs font-semibold text-[#17233A]";
 
 // ==========================================
 // HELPER PERHITUNGAN WAKTU & TANGGAL
 // ==========================================
 
 function formatLocalDateTime(date: Date): string {
-    const two = (n: number) => String(n).padStart(2, '0');
+    const two = (n: number) => String(n).padStart(2, "0");
     return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
 }
 
 function calculateEnd(startAt: string, durationHours: string): string {
-    if (!startAt || !durationHours) return '';
+    if (!startAt || !durationHours) return "";
 
     const hours = Number(durationHours);
     const end = new Date(startAt);
 
     if (!Number.isFinite(hours) || hours <= 0 || Number.isNaN(end.getTime())) {
-        return '';
+        return "";
     }
 
     end.setMinutes(end.getMinutes() + Math.round(hours * 60));
@@ -76,10 +77,10 @@ function calculateEnd(startAt: string, durationHours: string): string {
 }
 
 function suggestDeadline(startAt: string): string {
-    if (!startAt) return '';
+    if (!startAt) return "";
 
     const date = new Date(startAt);
-    if (Number.isNaN(date.getTime())) return '';
+    if (Number.isNaN(date.getTime())) return "";
 
     // Rekomendasi awal: batas lamaran ditutup 1 jam sebelum tugas mulai
     date.setHours(date.getHours() - 1);
@@ -87,19 +88,19 @@ function suggestDeadline(startAt: string): string {
 }
 
 function formatEndDisplay(dateTimeStr: string): string {
-    if (!dateTimeStr) return '—';
+    if (!dateTimeStr) return "—";
     try {
         const d = new Date(dateTimeStr);
-        if (Number.isNaN(d.getTime())) return '—';
-        return d.toLocaleString('id-ID', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
+        if (Number.isNaN(d.getTime())) return "—";
+        return d.toLocaleString("id-ID", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
         });
     } catch {
-        return dateTimeStr.replace('T', ' • ');
+        return dateTimeStr.replace("T", " • ");
     }
 }
 
@@ -112,23 +113,23 @@ function FieldError({ message }: { message?: string }) {
 // KOMPONEN UTAMA MODAL BUAT TUGAS
 // ==========================================
 
-export default function CreateTask() {
+export default function CreateTask(props: EmployerDashboardProps) {
     const [form, setForm] = useState<TaskForm>({
-        title: '',
-        category: '',
-        description: '',
-        requirements: '',
-        instructions: '',
-        location_address: '',
+        title: "",
+        category: "",
+        description: "",
+        requirements: "",
+        instructions: "",
+        location_address: "",
         latitude: DEFAULT_LATITUDE,
         longitude: DEFAULT_LONGITUDE,
-        attendance_radius_meters: '100',
-        application_deadline: '',
-        work_date: '',
-        work_time: '',
-        duration_hours: '1',
-        worker_quota: '2',
-        wage_amount: '',
+        attendance_radius_meters: "100",
+        application_deadline: "",
+        work_date: "",
+        work_time: "",
+        duration_hours: "1",
+        worker_quota: "2",
+        wage_amount: "",
     });
 
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -138,7 +139,7 @@ export default function CreateTask() {
     const startsAt =
         form.work_date && form.work_time
             ? `${form.work_date}T${form.work_time}`
-            : '';
+            : "";
 
     const endsAt = calculateEnd(startsAt, form.duration_hours);
     const deadline = form.application_deadline || suggestDeadline(startsAt);
@@ -158,39 +159,39 @@ export default function CreateTask() {
         if (processing) return;
 
         // Validasi client-side saat mempublikasikan tugas
-        if (action === 'publish') {
+        if (action === "publish") {
             const nextErrors: Record<string, string> = {};
 
             if (!form.title.trim()) {
-                nextErrors.title = 'Judul tugas wajib diisi.';
+                nextErrors.title = "Judul tugas wajib diisi.";
             }
             if (!form.category) {
-                nextErrors.category = 'Pilih kategori pekerjaan.';
+                nextErrors.category = "Pilih kategori pekerjaan.";
             }
             if (form.description.trim().length < 20) {
-                nextErrors.description = 'Deskripsi minimal 20 karakter.';
+                nextErrors.description = "Deskripsi minimal 20 karakter.";
             }
             if (!startsAt) {
-                nextErrors.starts_at = 'Isi tanggal dan waktu mulai.';
+                nextErrors.starts_at = "Isi tanggal dan waktu mulai.";
             }
             if (!endsAt) {
-                nextErrors.ends_at = 'Durasi pekerjaan harus valid.';
+                nextErrors.ends_at = "Durasi pekerjaan harus valid.";
             }
             if (!form.location_address.trim()) {
-                nextErrors.location_address = 'Alamat lokasi wajib diisi.';
+                nextErrors.location_address = "Alamat lokasi wajib diisi.";
             }
             if (
                 Number(form.worker_quota) < 1 ||
                 Number(form.worker_quota) > 100
             ) {
-                nextErrors.worker_quota = 'Kuota harus 1–100 pekerja.';
+                nextErrors.worker_quota = "Kuota harus 1–100 pekerja.";
             }
             if (Number(form.wage_amount) < 1) {
-                nextErrors.wage_amount = 'Upah harus lebih dari Rp 0.';
+                nextErrors.wage_amount = "Upah harus lebih dari Rp 0.";
             }
             if (!deadline || new Date(deadline).getTime() <= Date.now()) {
                 nextErrors.application_deadline =
-                    'Batas lamaran harus setelah waktu sekarang.';
+                    "Batas lamaran harus setelah waktu sekarang.";
             }
             if (
                 startsAt &&
@@ -198,16 +199,16 @@ export default function CreateTask() {
                 new Date(deadline).getTime() >= new Date(startsAt).getTime()
             ) {
                 nextErrors.application_deadline =
-                    'Batas lamaran harus sebelum pekerjaan dimulai.';
+                    "Batas lamaran harus sebelum pekerjaan dimulai.";
             }
             if (startsAt && new Date(startsAt).getTime() <= Date.now()) {
-                nextErrors.starts_at = 'Jadwal mulai harus di masa depan.';
+                nextErrors.starts_at = "Jadwal mulai harus di masa depan.";
             }
 
             if (Object.keys(nextErrors).length > 0) {
                 setErrors(nextErrors);
                 const firstMsg = Object.values(nextErrors)[0];
-                toast.error('Periksa Formulir', {
+                toast.error("Periksa Formulir", {
                     description: firstMsg,
                 });
                 if (
@@ -226,7 +227,7 @@ export default function CreateTask() {
         // Kirim request ke backend Laravel (/employer/tasks POST)
         // action dipetakan ke 'submit' (jika publish) atau 'draft' sesuai aturan validasi backend
         router.post(
-            '/employer/tasks',
+            "/employer/tasks",
             {
                 title: form.title.trim(),
                 category: form.category,
@@ -243,7 +244,7 @@ export default function CreateTask() {
                 ends_at: endsAt,
                 worker_quota: form.worker_quota,
                 wage_amount: form.wage_amount,
-                action: action === 'publish' ? 'submit' : 'draft',
+                action: action === "publish" ? "submit" : "draft",
             },
             {
                 preserveScroll: true,
@@ -251,7 +252,7 @@ export default function CreateTask() {
                     setErrors(validationErrors);
                     const firstMsg = Object.values(validationErrors)[0];
                     if (firstMsg) {
-                        toast.error('Gagal Menyimpan Tugas', {
+                        toast.error("Gagal Menyimpan Tugas", {
                             description: String(firstMsg),
                         });
                     }
@@ -269,11 +270,13 @@ export default function CreateTask() {
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        submitTask('publish');
+        submitTask("publish");
     }
 
     return (
         <>
+            <EmployerDashboard {...props} />
+
             <Head>
                 <title>Buat Micro-task - Karsa Nusa</title>
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -290,7 +293,7 @@ export default function CreateTask() {
 
             {/* CONTAINER OVERLAY MODAL */}
             <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 antialiased backdrop-blur-sm sm:p-6"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 antialiased backdrop-blur-sm sm:p-6"
                 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
             >
                 {/* KARTU MODAL */}
@@ -328,13 +331,7 @@ export default function CreateTask() {
                         {/* Tombol Close X */}
                         <button
                             type="button"
-                            onClick={() => {
-                                if (window.history.length > 1) {
-                                    window.history.back();
-                                } else {
-                                    router.visit('/employer/tasks');
-                                }
-                            }}
+                            onClick={() => router.visit("/employer/dashboard")}
                             aria-label="Tutup dan kembali"
                             className="cursor-pointer rounded-xl border border-[#DFE6ED] p-2 text-[#607087] transition hover:bg-[#F7F9FB] hover:text-[#17233A]"
                         >
@@ -364,7 +361,7 @@ export default function CreateTask() {
                                     id="task-title"
                                     value={form.title}
                                     onChange={(e) =>
-                                        updateField('title', e.target.value)
+                                        updateField("title", e.target.value)
                                     }
                                     className={inputClass}
                                     placeholder="Contoh: Bantu packing 100 kotak pesanan"
@@ -388,7 +385,7 @@ export default function CreateTask() {
                                             value={form.category}
                                             onChange={(e) =>
                                                 updateField(
-                                                    'category',
+                                                    "category",
                                                     e.target.value,
                                                 )
                                             }
@@ -424,7 +421,7 @@ export default function CreateTask() {
                                         value={form.work_date}
                                         onChange={(e) =>
                                             updateField(
-                                                'work_date',
+                                                "work_date",
                                                 e.target.value,
                                             )
                                         }
@@ -449,7 +446,7 @@ export default function CreateTask() {
                                         value={form.work_time}
                                         onChange={(e) =>
                                             updateField(
-                                                'work_time',
+                                                "work_time",
                                                 e.target.value,
                                             )
                                         }
@@ -473,7 +470,7 @@ export default function CreateTask() {
                                         value={form.duration_hours}
                                         onChange={(e) =>
                                             updateField(
-                                                'duration_hours',
+                                                "duration_hours",
                                                 e.target.value,
                                             )
                                         }
@@ -497,7 +494,7 @@ export default function CreateTask() {
                                     value={form.location_address}
                                     onChange={(e) =>
                                         updateField(
-                                            'location_address',
+                                            "location_address",
                                             e.target.value,
                                         )
                                     }
@@ -525,7 +522,7 @@ export default function CreateTask() {
                                         value={form.worker_quota}
                                         onChange={(e) =>
                                             updateField(
-                                                'worker_quota',
+                                                "worker_quota",
                                                 e.target.value,
                                             )
                                         }
@@ -548,15 +545,15 @@ export default function CreateTask() {
                                         inputMode="numeric"
                                         value={
                                             form.wage_amount
-                                                ? `Rp ${Number(form.wage_amount).toLocaleString('id-ID')}`
-                                                : ''
+                                                ? `Rp ${Number(form.wage_amount).toLocaleString("id-ID")}`
+                                                : ""
                                         }
                                         onChange={(e) =>
                                             updateField(
-                                                'wage_amount',
+                                                "wage_amount",
                                                 e.target.value.replace(
                                                     /\D/g,
-                                                    '',
+                                                    "",
                                                 ),
                                             )
                                         }
@@ -581,7 +578,7 @@ export default function CreateTask() {
                                     value={form.description}
                                     onChange={(e) =>
                                         updateField(
-                                            'description',
+                                            "description",
                                             e.target.value,
                                         )
                                     }
@@ -610,7 +607,7 @@ export default function CreateTask() {
                                     </span>
                                     <ChevronDown
                                         className={`size-4 text-[#607087] transition-transform duration-200 ${
-                                            detailsOpen ? 'rotate-180' : ''
+                                            detailsOpen ? "rotate-180" : ""
                                         }`}
                                     />
                                 </button>
@@ -631,7 +628,7 @@ export default function CreateTask() {
                                                 value={deadline}
                                                 onChange={(e) =>
                                                     updateField(
-                                                        'application_deadline',
+                                                        "application_deadline",
                                                         e.target.value,
                                                     )
                                                 }
@@ -667,7 +664,7 @@ export default function CreateTask() {
                                                     }
                                                     onChange={(e) =>
                                                         updateField(
-                                                            'attendance_radius_meters',
+                                                            "attendance_radius_meters",
                                                             e.target.value,
                                                         )
                                                     }
@@ -707,7 +704,7 @@ export default function CreateTask() {
                                                 value={form.requirements}
                                                 onChange={(e) =>
                                                     updateField(
-                                                        'requirements',
+                                                        "requirements",
                                                         e.target.value,
                                                     )
                                                 }
@@ -733,7 +730,7 @@ export default function CreateTask() {
                                                 value={form.instructions}
                                                 onChange={(e) =>
                                                     updateField(
-                                                        'instructions',
+                                                        "instructions",
                                                         e.target.value,
                                                     )
                                                 }
@@ -771,7 +768,7 @@ export default function CreateTask() {
                         <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t border-[#DFE6ED] bg-white px-6 py-4 sm:px-7">
                             <button
                                 type="button"
-                                onClick={() => submitTask('draft')}
+                                onClick={() => submitTask("draft")}
                                 disabled={processing}
                                 className="rounded-xl px-4 py-2.5 text-xs font-bold text-[#17233A] transition hover:bg-[#F7F9FB] disabled:opacity-50"
                             >
@@ -785,8 +782,8 @@ export default function CreateTask() {
                             >
                                 <span>
                                     {processing
-                                        ? 'Menyimpan...'
-                                        : 'Publikasikan Tugas'}
+                                        ? "Menyimpan..."
+                                        : "Publikasikan Tugas"}
                                 </span>
                                 <ArrowRight className="size-4" />
                             </button>

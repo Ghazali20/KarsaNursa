@@ -304,6 +304,105 @@ export default function Register({ passwordRules }: Props) {
                             </div>
 
                             {/* =================================
+                                REKENING PENCAIRAN UPAH (WORKER)
+                            ================================= */}
+
+                            {isWorker && (
+                                <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                                    <div>
+                                        <h3 className="text-xs font-bold tracking-wide text-slate-800 uppercase">
+                                            Rekening Pencairan Upah
+                                        </h3>
+                                        <p className="mt-0.5 text-[11px] text-slate-500">
+                                            Digunakan oleh Admin untuk
+                                            meneruskan upah tugas yang telah
+                                            selesai.
+                                        </p>
+                                    </div>
+
+                                    <div className={inputGridClass}>
+                                        <div className={fieldClass}>
+                                            <Label htmlFor="bank_name">
+                                                Bank / E-Wallet
+                                            </Label>
+                                            <select
+                                                id="bank_name"
+                                                name="bank_name"
+                                                required
+                                                defaultValue="BCA"
+                                                className={selectClass}
+                                            >
+                                                <option value="BCA">BCA</option>
+                                                <option value="BRI">BRI</option>
+                                                <option value="BNI">BNI</option>
+                                                <option value="Mandiri">
+                                                    Mandiri
+                                                </option>
+                                                <option value="BSI">BSI</option>
+                                                <option value="SeaBank">
+                                                    SeaBank
+                                                </option>
+                                                <option value="GoPay">
+                                                    GoPay
+                                                </option>
+                                                <option value="OVO">OVO</option>
+                                                <option value="DANA">
+                                                    DANA
+                                                </option>
+                                                <option value="ShopeePay">
+                                                    ShopeePay
+                                                </option>
+                                            </select>
+                                            <InputError
+                                                message={errors.bank_name}
+                                            />
+                                        </div>
+
+                                        <div className={fieldClass}>
+                                            <Label htmlFor="account_number">
+                                                Nomor Rekening / E-Wallet
+                                            </Label>
+                                            <Input
+                                                id="account_number"
+                                                name="account_number"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="[0-9]{8,20}"
+                                                minLength={8}
+                                                maxLength={20}
+                                                required
+                                                placeholder="Contoh: 1234567890"
+                                            />
+                                            <InputError
+                                                message={errors.account_number}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className={fieldClass}>
+                                        <Label htmlFor="account_holder_name">
+                                            Nama Pemilik Rekening
+                                        </Label>
+                                        <Input
+                                            id="account_holder_name"
+                                            name="account_holder_name"
+                                            type="text"
+                                            required
+                                            placeholder="Nama sesuai buku tabungan / e-wallet"
+                                        />
+                                        <p className="text-[11px] text-slate-500">
+                                            Pastikan nama sesuai
+                                            rekening/e-wallet untuk kelancaran
+                                            pencairan upah.
+                                        </p>
+                                        <InputError
+                                            message={errors.account_holder_name}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* =================================
                                 DOKUMEN VERIFIKASI
                             ================================= */}
 

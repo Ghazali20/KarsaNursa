@@ -2,10 +2,11 @@ import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import NotificationBell from '@/components/notification-bell';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { AppLayoutProps } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Bell, ChevronDown, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 
 import {
     DropdownMenu,
@@ -86,15 +87,9 @@ export default function AppSidebarLayout({
                             {/* HEADER KANAN */}
 
                             <div className="flex items-center gap-3 sm:gap-5">
-                                {/* NOTIFIKASI VISUAL */}
+                                {/* NOTIFIKASI ADMIN */}
 
-                                <span
-                                    className="relative flex h-10 w-10 items-center justify-center text-slate-950"
-                                    title="Notifikasi belum tersedia"
-                                    aria-label="Notifikasi belum tersedia"
-                                >
-                                    <Bell size={20} />
-                                </span>
+                                <NotificationBell role="admin" />
 
                                 {/* PEMISAH */}
 

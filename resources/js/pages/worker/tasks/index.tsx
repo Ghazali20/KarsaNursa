@@ -31,7 +31,14 @@ type Task = {
 };
 
 type Props = { tasks: Task[] };
-type Category = 'Semua' | 'Katering' | 'Laundry' | 'Toko' | 'Bengkel';
+type Category =
+    | 'Semua'
+    | 'Katering'
+    | 'Kuliner'
+    | 'Retail'
+    | 'Administrasi'
+    | 'Logistik'
+    | 'Lainnya';
 type SortOption =
     | 'newest'
     | 'wage-high'
@@ -43,9 +50,11 @@ type Location = { latitude: number; longitude: number };
 const categories: Category[] = [
     'Semua',
     'Katering',
-    'Laundry',
-    'Toko',
-    'Bengkel',
+    'Kuliner',
+    'Retail',
+    'Administrasi',
+    'Logistik',
+    'Lainnya',
 ];
 
 const FAVORITES_KEY = 'karsanursa:worker:favorites';
@@ -122,13 +131,38 @@ function durationLabel(task: Task): string {
 
 function categoryMatches(value: string | null, selected: Category): boolean {
     if (selected === 'Semua') return true;
-    const text = (value ?? '').toLowerCase();
+    const text = (value ?? '').trim().toLowerCase();
 
-    const aliases: Record<Exclude<Category, 'Semua'>, string[]> = {
-        Katering: ['katering', 'catering', 'kuliner', 'makanan'],
-        Laundry: ['laundry', 'binatu'],
-        Toko: ['toko', 'retail', 'kelontong'],
-        Bengkel: ['bengkel', 'otomotif'],
+    if (selected === 'Lainnya') {
+        const knownKeywords = [
+            'katering',
+            'catering',
+            'kuliner',
+            'makanan',
+            'retail',
+            'toko',
+            'kelontong',
+            'administrasi',
+            'admin',
+            'gudang',
+            'logistik',
+            'kurir',
+            'pengiriman',
+            'packing',
+        ];
+        return (
+            text === '' ||
+            text.includes('lainnya') ||
+            !knownKeywords.some((keyword) => text.includes(keyword))
+        );
+    }
+
+    const aliases: Record<Exclude<Category, 'Semua' | 'Lainnya'>, string[]> = {
+        Katering: ['katering', 'catering'],
+        Kuliner: ['kuliner', 'makanan', 'minuman', 'dapur'],
+        Retail: ['retail', 'toko', 'kelontong', 'kasir'],
+        Administrasi: ['administrasi', 'admin', 'data', 'gudang'],
+        Logistik: ['logistik', 'kurir', 'pengiriman', 'antar', 'packing'],
     };
 
     return aliases[selected].some((name) => text.includes(name));
@@ -136,18 +170,19 @@ function categoryMatches(value: string | null, selected: Category): boolean {
 
 function cardTone(category: string | null): string {
     const text = (category ?? '').toLowerCase();
-    if (text.includes('laundry') || text.includes('binatu'))
-        return 'bg-[#e3efff]';
-    if (text.includes('toko') || text.includes('retail')) return 'bg-[#eeedff]';
-    if (text.includes('bengkel') || text.includes('otomotif'))
-        return 'bg-[#e5f4ed]';
-    if (
-        text.includes('katering') ||
-        text.includes('kuliner') ||
-        text.includes('makanan')
-    ) {
+    if (text.includes('katering') || text.includes('catering'))
         return 'bg-[#fff6d5]';
-    }
+    if (text.includes('kuliner') || text.includes('makanan'))
+        return 'bg-[#ffe8d9]';
+    if (text.includes('retail') || text.includes('toko')) return 'bg-[#eeedff]';
+    if (text.includes('administrasi') || text.includes('admin'))
+        return 'bg-[#e3efff]';
+    if (
+        text.includes('logistik') ||
+        text.includes('kurir') ||
+        text.includes('packing')
+    )
+        return 'bg-[#e5f4ed]';
     return 'bg-[#eff3fc]';
 }
 

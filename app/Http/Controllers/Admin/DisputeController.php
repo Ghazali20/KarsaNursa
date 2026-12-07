@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\TaskDispute;
+use App\Notifications\PlatformNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -55,8 +56,8 @@ class DisputeController extends Controller
             ->filter(fn (?float $hours): bool => $hours !== null);
 
         $avgSlaHours = $slaHoursList->isNotEmpty()
-            ? (int) max(1, round($slaHoursList->avg() ?? 18))
-            : 18;
+            ? (int) max(1, round($slaHoursList->avg() ?? 0))
+            : 0;
 
         $resolvedThisMonthCount = $resolvedDisputes->filter(function (TaskDispute $dispute) use ($now): bool {
             $resolvedAt = $dispute->resolved_at ?? $dispute->updated_at;
@@ -69,7 +70,7 @@ class DisputeController extends Controller
         $totalCount = $allDisputes->count();
         $agreementRate = $totalCount > 0
             ? (int) round(($resolvedDisputes->count() / $totalCount) * 100)
-            : 92;
+            : 0;
 
         $disputes = $allDisputes->map(function (TaskDispute $dispute): array {
             $employerName = $dispute->task->business->name;
@@ -143,6 +144,26 @@ class DisputeController extends Controller
                 ],
                 ipAddress: $request->ip(),
             );
+
+            $dispute->loadMissing(['task.business.user', 'reporter:id,role', 'reportedUser:id,role']);
+            $employerUser = $dispute->task->business->user;
+            $workerUser = $dispute->reporter->role === 'worker' ? $dispute->reporter : $dispute->reportedUser;
+
+            PlatformNotification::sendToUser(
+                user: $employerUser,
+                type: 'dispute',
+                title: 'Sengketa dalam mediasi',
+                message: "Laporan {$disputeCode} sedang ditangani Admin pada tahap mediasi.",
+                url: '/employer/applications',
+            );
+
+            PlatformNotification::sendToUser(
+                user: $workerUser,
+                type: 'dispute',
+                title: 'Sengketa dalam mediasi',
+                message: "Laporan {$disputeCode} sedang ditangani Admin pada tahap mediasi.",
+                url: '/worker/applications',
+            );
         }
 
         return back()->with('success', 'Status sengketa diperbarui menjadi Dalam Mediasi.');
@@ -182,6 +203,26 @@ class DisputeController extends Controller
                 'catatan_keputusan' => $validated['resolution_note'],
             ],
             ipAddress: $request->ip(),
+        );
+
+        $dispute->loadMissing(['task.business.user', 'reporter:id,role', 'reportedUser:id,role']);
+        $employerUser = $dispute->task->business->user;
+        $workerUser = $dispute->reporter->role === 'worker' ? $dispute->reporter : $dispute->reportedUser;
+
+        PlatformNotification::sendToUser(
+            user: $employerUser,
+            type: 'dispute',
+            title: 'Sengketa diselesaikan Admin',
+            message: "Sengketa {$disputeCode} telah diselesaikan: {$validated['resolution_note']}",
+            url: '/employer/applications',
+        );
+
+        PlatformNotification::sendToUser(
+            user: $workerUser,
+            type: 'dispute',
+            title: 'Sengketa diselesaikan Admin',
+            message: "Sengketa {$disputeCode} telah diselesaikan: {$validated['resolution_note']}",
+            url: '/worker/applications',
         );
 
         return back()->with('success', 'Sengketa berhasil diselesaikan.');

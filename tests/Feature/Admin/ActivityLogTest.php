@@ -147,9 +147,12 @@ class ActivityLogTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        // 6. UMKM mencairkan upah
+        // 6. UMKM mengunggah bukti transfer pembayaran upah
+        $transferProof = UploadedFile::fake()->create('transfer-umkm.pdf', 100, 'application/pdf');
         $this->actingAs($employer)
-            ->patch("/employer/applications/{$application->id}/mark-paid")
+            ->post("/employer/applications/{$application->id}/mark-paid", [
+                'transfer_proof' => $transferProof,
+            ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
@@ -171,7 +174,7 @@ class ActivityLogTest extends TestCase
         $this->assertDatabaseHas('activity_logs', ['title' => 'Tugas disetujui']);
         $this->assertDatabaseHas('activity_logs', ['title' => 'Lamaran tugas dikirim']);
         $this->assertDatabaseHas('activity_logs', ['title' => 'Status lamaran diperbarui']);
-        $this->assertDatabaseHas('activity_logs', ['title' => 'Ledger diperbarui']);
+        $this->assertDatabaseHas('activity_logs', ['title' => 'Bukti transfer UMKM diunggah']);
         $this->assertDatabaseHas('activity_logs', ['title' => 'Sengketa baru diajukan']);
 
         $totalRecorded = ActivityLog::query()->count();

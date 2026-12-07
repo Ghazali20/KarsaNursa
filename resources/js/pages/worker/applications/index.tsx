@@ -705,6 +705,13 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                 }
                 contextTitle={disputeTarget?.taskTitle ?? ''}
                 subtitle={disputeTarget?.businessName}
+                categories={[
+                    'Nominal upah kurang / tidak sesuai',
+                    'Bukti kerja ditolak',
+                    'Upah belum dicairkan',
+                    'Ketidaksesuaian jadwal/lokasi',
+                    'Lainnya',
+                ]}
             />
         </>
     );

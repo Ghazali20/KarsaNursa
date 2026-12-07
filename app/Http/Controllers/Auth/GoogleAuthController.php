@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Notifications\PlatformNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -220,13 +221,6 @@ class GoogleAuthController extends Controller
                 'max:5120',
             ],
 
-            'worker_date_of_birth' => [
-                'exclude_unless:role,worker',
-                'nullable',
-                'date',
-                'before:today',
-            ],
-
             'worker_address' => [
                 'exclude_unless:role,worker',
                 'required',
@@ -234,11 +228,24 @@ class GoogleAuthController extends Controller
                 'max:1000',
             ],
 
-            'worker_skills' => [
+            'bank_name' => [
                 'exclude_unless:role,worker',
-                'nullable',
+                'required',
                 'string',
-                'max:1000',
+                'max:100',
+            ],
+
+            'account_number' => [
+                'exclude_unless:role,worker',
+                'required',
+                'digits_between:8,20',
+            ],
+
+            'account_holder_name' => [
+                'exclude_unless:role,worker',
+                'required',
+                'string',
+                'max:150',
             ],
 
             // ------------------------------------
@@ -454,9 +461,10 @@ class GoogleAuthController extends Controller
                         ['user_id' => $user->id],
                         [
                             'identity_type' => $validated['worker_identity_type'],
-                            'date_of_birth' => $validated['worker_date_of_birth'] ?? null,
                             'address' => $validated['worker_address'],
-                            'skills' => $skills,
+                            'bank_name' => $validated['bank_name'],
+                            'account_number' => $validated['account_number'],
+                            'account_holder_name' => $validated['account_holder_name'],
                         ]
                     );
                 }
@@ -506,7 +514,7 @@ class GoogleAuthController extends Controller
                     'original_name' => $file->getClientOriginalName(),
 
                     'mime_type' => $file->getMimeType()
-                            ?? 'application/octet-stream',
+                        ?? 'application/octet-stream',
 
                     'file_size' => $file->getSize(),
 
@@ -563,6 +571,13 @@ class GoogleAuthController extends Controller
                 'metode' => 'google_oauth',
             ],
             ipAddress: $request->ip(),
+        );
+
+        PlatformNotification::sendToAdmins(
+            type: 'verification',
+            title: 'Pendaftaran & dokumen baru',
+            message: "{$user->name} ({$roleLabel}) melengkapi pendaftaran Google & dokumen verifikasi.",
+            url: '/admin/users',
         );
 
         // ========================================

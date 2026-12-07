@@ -116,6 +116,9 @@ export default function GoogleComplete({ googleName, googleEmail }: Props) {
         worker_identity_type: 'ktp',
         worker_identity_document: null as File | null,
         worker_address: '',
+        bank_name: 'BCA',
+        account_number: '',
+        account_holder_name: '',
 
         // Data Pemilik UMKM
         business_name: '',
@@ -480,6 +483,161 @@ export default function GoogleComplete({ googleName, googleEmail }: Props) {
                                     />
 
                                     <FieldError message={workerAddressError} />
+                                </div>
+
+                                {/* REKENING PENCAIRAN UPAH */}
+                                <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                                    <div>
+                                        <h3 className="text-xs font-bold tracking-wide text-slate-800 uppercase">
+                                            Rekening Pencairan Upah
+                                        </h3>
+                                        <p className="mt-0.5 text-[11px] text-slate-500">
+                                            Digunakan oleh Admin untuk
+                                            meneruskan upah tugas yang telah
+                                            selesai.
+                                        </p>
+                                    </div>
+
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <div className="min-w-0">
+                                            <label
+                                                htmlFor="google-bank-name"
+                                                className={labelClass}
+                                            >
+                                                Bank / E-Wallet
+                                            </label>
+                                            <select
+                                                id="google-bank-name"
+                                                name="bank_name"
+                                                required
+                                                value={data.bank_name}
+                                                onChange={(event) => {
+                                                    setData(
+                                                        'bank_name',
+                                                        event.target.value,
+                                                    );
+                                                    if (errors.bank_name) {
+                                                        clearErrors(
+                                                            'bank_name',
+                                                        );
+                                                    }
+                                                }}
+                                                className={inputClass(
+                                                    Boolean(errMap.bank_name),
+                                                )}
+                                            >
+                                                <option value="BCA">BCA</option>
+                                                <option value="BRI">BRI</option>
+                                                <option value="BNI">BNI</option>
+                                                <option value="Mandiri">
+                                                    Mandiri
+                                                </option>
+                                                <option value="BSI">BSI</option>
+                                                <option value="SeaBank">
+                                                    SeaBank
+                                                </option>
+                                                <option value="GoPay">
+                                                    GoPay
+                                                </option>
+                                                <option value="OVO">OVO</option>
+                                                <option value="DANA">
+                                                    DANA
+                                                </option>
+                                                <option value="ShopeePay">
+                                                    ShopeePay
+                                                </option>
+                                            </select>
+                                            <FieldError
+                                                message={errMap.bank_name}
+                                            />
+                                        </div>
+
+                                        <div className="min-w-0">
+                                            <label
+                                                htmlFor="google-account-number"
+                                                className={labelClass}
+                                            >
+                                                Nomor Rekening / E-Wallet
+                                            </label>
+                                            <input
+                                                id="google-account-number"
+                                                name="account_number"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="[0-9]{8,20}"
+                                                minLength={8}
+                                                maxLength={20}
+                                                required
+                                                value={data.account_number}
+                                                onChange={(event) => {
+                                                    setData(
+                                                        'account_number',
+                                                        event.target.value.replace(
+                                                            /\D/g,
+                                                            '',
+                                                        ),
+                                                    );
+                                                    if (errors.account_number) {
+                                                        clearErrors(
+                                                            'account_number',
+                                                        );
+                                                    }
+                                                }}
+                                                placeholder="Contoh: 1234567890"
+                                                className={inputClass(
+                                                    Boolean(
+                                                        errMap.account_number,
+                                                    ),
+                                                )}
+                                            />
+                                            <FieldError
+                                                message={errMap.account_number}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="min-w-0">
+                                        <label
+                                            htmlFor="google-account-holder-name"
+                                            className={labelClass}
+                                        >
+                                            Nama Pemilik Rekening
+                                        </label>
+                                        <input
+                                            id="google-account-holder-name"
+                                            name="account_holder_name"
+                                            type="text"
+                                            required
+                                            value={data.account_holder_name}
+                                            onChange={(event) => {
+                                                setData(
+                                                    'account_holder_name',
+                                                    event.target.value,
+                                                );
+                                                if (
+                                                    errors.account_holder_name
+                                                ) {
+                                                    clearErrors(
+                                                        'account_holder_name',
+                                                    );
+                                                }
+                                            }}
+                                            placeholder="Nama sesuai buku tabungan / e-wallet"
+                                            className={inputClass(
+                                                Boolean(
+                                                    errMap.account_holder_name,
+                                                ),
+                                            )}
+                                        />
+                                        <p className="mt-1 text-[11px] text-slate-500">
+                                            Pastikan nama sesuai
+                                            rekening/e-wallet untuk kelancaran
+                                            pencairan upah.
+                                        </p>
+                                        <FieldError
+                                            message={errMap.account_holder_name}
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </section>

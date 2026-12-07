@@ -6,6 +6,7 @@ use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Task;
+use App\Notifications\PlatformNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -124,7 +125,10 @@ class TaskController extends Controller
             'Profil usaha belum tersedia.'
         );
 
-        return Inertia::render('employer/tasks/create');
+        return Inertia::render(
+            'employer/tasks/create',
+            app(DashboardController::class)->buildDashboardData($request)
+        );
     }
 
     public function store(Request $request): RedirectResponse
@@ -236,6 +240,15 @@ class TaskController extends Controller
             ],
             ipAddress: $request->ip(),
         );
+
+        if ($isSubmit) {
+            PlatformNotification::sendToAdmins(
+                type: 'moderation',
+                title: 'Pengajuan tugas baru',
+                message: "{$business->name} mengajukan tugas \"{$task->title}\" untuk ditinjau.",
+                url: '/admin/tasks',
+            );
+        }
 
         return to_route('employer.tasks.index')->with(
             'success',
@@ -355,6 +368,13 @@ class TaskController extends Controller
                 'judul_tugas' => $task->title,
             ],
             ipAddress: $request->ip(),
+        );
+
+        PlatformNotification::sendToAdmins(
+            type: 'moderation',
+            title: 'Pengajuan tugas baru',
+            message: ($employer->name ?? 'UMKM')." mengajukan ulang tugas \"{$task->title}\" untuk ditinjau.",
+            url: '/admin/tasks',
         );
 
         return to_route('employer.tasks.index')->with(

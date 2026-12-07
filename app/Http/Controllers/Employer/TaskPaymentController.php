@@ -8,10 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\TaskApplication;
 use App\Models\TaskPayment;
+use App\Notifications\PlatformNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,7 +41,7 @@ class TaskPaymentController extends Controller
 
         // Dapatkan semua periode transaksi yang pernah tercatat untuk dropdown opsi
         $allMonthKeys = TaskPayment::query()
-            ->where('task_payments.status', TaskPaymentStatus::Paid->value)
+            ->whereIn('task_payments.status', TaskPaymentStatus::settledValues())
             ->whereHas('application.task', fn ($q) => $q->where('business_id', $business->id))
             ->selectRaw('COALESCE(paid_at, created_at) as tx_date')
             ->orderByDesc('tx_date')
@@ -67,7 +69,7 @@ class TaskPaymentController extends Controller
 
         // 1. Biaya Tenaga Kerja Bulan Terpilih + Selisih dari Bulan Lalu
         $monthlyExpenses = (int) TaskPayment::query()
-            ->where('task_payments.status', TaskPaymentStatus::Paid->value)
+            ->whereIn('task_payments.status', TaskPaymentStatus::settledValues())
             ->where(function ($query) use ($startOfMonth, $endOfMonth) {
                 $query->whereBetween('task_payments.paid_at', [$startOfMonth, $endOfMonth])
                     ->orWhere(function ($sq) use ($startOfMonth, $endOfMonth) {
@@ -79,7 +81,7 @@ class TaskPaymentController extends Controller
             ->sum('amount');
 
         $prevMonthExpenses = (int) TaskPayment::query()
-            ->where('task_payments.status', TaskPaymentStatus::Paid->value)
+            ->whereIn('task_payments.status', TaskPaymentStatus::settledValues())
             ->where(function ($query) use ($startOfPrevMonth, $endOfPrevMonth) {
                 $query->whereBetween('task_payments.paid_at', [$startOfPrevMonth, $endOfPrevMonth])
                     ->orWhere(function ($sq) use ($startOfPrevMonth, $endOfPrevMonth) {
@@ -98,7 +100,7 @@ class TaskPaymentController extends Controller
 
         // 2. Tugas Dibayarkan
         $paidTasksCount = TaskPayment::query()
-            ->where('task_payments.status', TaskPaymentStatus::Paid->value)
+            ->whereIn('task_payments.status', TaskPaymentStatus::settledValues())
             ->where(function ($query) use ($startOfMonth, $endOfMonth, $isAllPeriods) {
                 if (! $isAllPeriods) {
                     $query->whereBetween('task_payments.paid_at', [$startOfMonth, $endOfMonth])
@@ -116,7 +118,7 @@ class TaskPaymentController extends Controller
 
         // 3. Pekerja Unik (Menggunakan task_payments.status agar tidak ambigu)
         $uniqueWorkersCount = TaskPayment::query()
-            ->where('task_payments.status', TaskPaymentStatus::Paid->value)
+            ->whereIn('task_payments.status', TaskPaymentStatus::settledValues())
             ->where(function ($query) use ($startOfMonth, $endOfMonth, $isAllPeriods) {
                 if (! $isAllPeriods) {
                     $query->whereBetween('task_payments.paid_at', [$startOfMonth, $endOfMonth])
@@ -164,8 +166,28 @@ class TaskPaymentController extends Controller
                 $hours = $h > 0 ? ($m > 0 ? "{$h}j {$m}m" : "{$h} Jam") : "{$m} Menit";
             }
 
+            $amount = (int) $payment->amount;
+            $adminFee = $payment->admin_fee > 0
+                ? (int) $payment->admin_fee
+                : TaskPaymentStatus::calculateAdminFee($amount);
+            $totalPaidByEmployer = $payment->total_paid_by_employer > 0
+                ? (int) $payment->total_paid_by_employer
+                : $amount + $adminFee;
+
+            $statusEnum = TaskPaymentStatus::tryFrom($payment->status);
+            $canUploadProof = in_array(
+                $payment->status,
+                [
+                    TaskPaymentStatus::Pending->value,
+                    TaskPaymentStatus::PendingEmployerTransfer->value,
+                    TaskPaymentStatus::Rejected->value,
+                ],
+                true
+            );
+
             return [
                 'id' => $payment->id,
+                'applicationId' => $payment->task_application_id,
                 'code' => sprintf('#KN-%05d', $payment->id),
                 'taskTitle' => $task->title ?? 'Tugas UMKM',
                 'workerName' => $worker->name ?? 'Pekerja',
@@ -173,8 +195,19 @@ class TaskPaymentController extends Controller
                 'date' => $date ? $date->translatedFormat('d M Y') : '-',
                 'shortDate' => $date ? $date->translatedFormat('d M') : '-',
                 'hours' => $hours,
-                'wage' => (int) $payment->amount,
-                'status' => $payment->status === TaskPaymentStatus::Paid->value ? 'Disetujui' : 'Menunggu',
+                'wage' => $amount,
+                'adminFee' => $adminFee,
+                'totalPaidByEmployer' => $totalPaidByEmployer,
+                'employerTransferProofUrl' => $payment->employer_transfer_proof_path
+                    ? Storage::url($payment->employer_transfer_proof_path)
+                    : null,
+                'adminDisbursementProofUrl' => $payment->admin_disbursement_proof_path
+                    ? Storage::url($payment->admin_disbursement_proof_path)
+                    : null,
+                'validationNote' => $payment->validation_note,
+                'statusKey' => $payment->status,
+                'status' => $statusEnum?->label() ?? $payment->status,
+                'canUploadProof' => $canUploadProof,
                 'period' => $date ? $date->translatedFormat('F Y') : Carbon::now()->translatedFormat('F Y'),
             ];
         })->values()->all();
@@ -229,6 +262,17 @@ class TaskPaymentController extends Controller
             'Profil usaha belum tersedia.'
         );
 
+        $validated = $request->validate([
+            'transfer_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ], [
+            'transfer_proof.required' => 'Bukti transfer ke rekening Admin wajib diunggah.',
+            'transfer_proof.mimes' => 'Format bukti transfer harus JPG, PNG, atau PDF.',
+            'transfer_proof.max' => 'Ukuran file maksimal 5 MB.',
+        ]);
+
+        $storedProofPath = $validated['transfer_proof']->store('payment-proofs/employer', 'public');
+        $proofPath = is_string($storedProofPath) ? $storedProofPath : null;
+
         $employer = $request->user();
         $paidPayment = null;
         $taskTitle = '';
@@ -236,6 +280,7 @@ class TaskPaymentController extends Controller
         DB::transaction(function () use (
             $application,
             $business,
+            $proofPath,
             &$paidPayment,
             &$taskTitle,
         ): void {
@@ -273,42 +318,84 @@ class TaskPaymentController extends Controller
                 ]);
             }
 
-            if ($payment->status !== TaskPaymentStatus::Pending->value) {
+            if (! in_array(
+                $payment->status,
+                [
+                    TaskPaymentStatus::Pending->value,
+                    TaskPaymentStatus::PendingEmployerTransfer->value,
+                    TaskPaymentStatus::Rejected->value,
+                ],
+                true
+            )) {
                 throw ValidationException::withMessages([
-                    'payment' => 'Pembayaran ini sudah diproses sebelumnya.',
+                    'payment' => 'Pembayaran ini sedang divalidasi atau sudah diproses sebelumnya.',
                 ]);
             }
 
+            $amount = (int) $payment->amount;
+            $adminFee = TaskPaymentStatus::calculateAdminFee($amount);
+
             $payment->update([
-                'status' => TaskPaymentStatus::Paid->value,
-                'paid_at' => now(),
+                'admin_fee' => $adminFee,
+                'total_paid_by_employer' => $amount + $adminFee,
+                'employer_transfer_proof_path' => $proofPath,
+                'status' => TaskPaymentStatus::PendingAdminValidation->value,
+                'validation_note' => null,
             ]);
 
             $paidPayment = $payment;
             $taskTitle = $lockedApplication->task->title;
+
+            $task = $lockedApplication->task;
+            $quota = max(1, (int) $task->worker_quota);
+            $verifiedStatuses = [
+                TaskPaymentStatus::PendingAdminValidation->value,
+                TaskPaymentStatus::ValidatedByAdmin->value,
+                ...TaskPaymentStatus::settledValues(),
+            ];
+            $verifiedCount = TaskPayment::query()
+                ->whereIn('status', $verifiedStatuses)
+                ->whereHas('application', function ($q) use ($task): void {
+                    $q->where('task_id', $task->id)
+                        ->where('status', 'accepted');
+                })
+                ->count();
+
+            if ($verifiedCount >= $quota) {
+                $task->update(['status' => 'completed']);
+            }
         }, 3);
 
         if ($paidPayment instanceof TaskPayment) {
-            $formattedWage = 'Rp '.number_format((int) $paidPayment->amount, 0, ',', '.');
+            $formattedTotal = 'Rp '.number_format((int) $paidPayment->total_paid_by_employer, 0, ',', '.');
+            $code = sprintf('#KN-%05d', $paidPayment->id);
+
             ActivityLog::record(
                 category: 'ledger',
-                title: 'Ledger diperbarui',
-                description: "{$employer->name} mencairkan upah {$formattedWage} untuk tugas {$taskTitle}",
+                title: 'Bukti transfer UMKM diunggah',
+                description: "{$employer->name} mengunggah bukti transfer {$formattedTotal} ({$code}) untuk tugas {$taskTitle}",
                 actor: $employer,
                 subject: $paidPayment,
                 isSensitive: true,
                 metadata: [
-                    'kode_transaksi' => sprintf('#KN-%05d', $paidPayment->id),
-                    'nominal_upah' => $formattedWage,
-                    'status_sesudah' => TaskPaymentStatus::Paid->value,
+                    'kode_transaksi' => $code,
+                    'total_transfer' => $formattedTotal,
+                    'status_sesudah' => TaskPaymentStatus::PendingAdminValidation->value,
                 ],
                 ipAddress: $request->ip(),
             );
+
+            PlatformNotification::sendToAdmins(
+                type: 'ledger',
+                title: 'Bukti transfer pembayaran baru',
+                message: "{$business->name} mengunggah bukti transfer {$formattedTotal} ({$code}) untuk validasi Admin.",
+                url: '/admin/payments',
+            );
         }
 
-        return to_route('employer.applications.index')->with(
+        return back()->with(
             'success',
-            'Pembayaran upah berhasil dicatat.'
+            'Bukti transfer berhasil diunggah dan sedang menunggu validasi Admin.'
         );
     }
 

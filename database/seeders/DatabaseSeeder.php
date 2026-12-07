@@ -108,18 +108,13 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'identity_type' => 'ktp',
-                'date_of_birth' => null,
                 'address' => 'Alamat percobaan',
-                'skills' => [
-                    'Pengemasan',
-                    'Pelayanan pelanggan',
-                    'Administrasi',
-                ],
+                'bank_name' => 'BCA',
+                'account_number' => '8210493821',
+                'account_holder_name' => 'Muhammad Nuruddin Yusuf Ardin',
             ],
         );
 
-        $this->call([
-            TaskDisputeSeeder::class,
-        ]);
+        // Tidak ada seeder data dummy untuk sengketa dan log aktivitas.
     }
 }

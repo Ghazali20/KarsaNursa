@@ -65,19 +65,23 @@ class DashboardController extends Controller
             ->where('status', TaskApplicationStatus::Pending->value)
             ->count();
 
+        $pendingStatuses = [
+            TaskPaymentStatus::Pending->value,
+            TaskPaymentStatus::PendingEmployerTransfer->value,
+            TaskPaymentStatus::PendingAdminValidation->value,
+            TaskPaymentStatus::ValidatedByAdmin->value,
+        ];
+
         $activeAssignments = TaskApplication::query()
             ->where('worker_id', $worker->id)
             ->where('status', TaskApplicationStatus::Accepted->value)
-            ->whereHas('payment', function ($query) {
-                $query->where(
-                    'status',
-                    TaskPaymentStatus::Pending->value
-                );
+            ->whereHas('payment', function ($query) use ($pendingStatuses): void {
+                $query->whereIn('status', $pendingStatuses);
             })
             ->count();
 
         $pendingWages = TaskPayment::query()
-            ->where('status', TaskPaymentStatus::Pending->value)
+            ->whereIn('status', $pendingStatuses)
             ->whereHas(
                 'application',
                 function ($query) use ($worker) {
@@ -87,7 +91,7 @@ class DashboardController extends Controller
             ->sum('amount');
 
         $monthlyWages = TaskPayment::query()
-            ->where('status', TaskPaymentStatus::Paid->value)
+            ->whereIn('status', TaskPaymentStatus::settledValues())
             ->whereBetween('paid_at', [
                 now()->startOfMonth(),
                 now()->endOfMonth(),

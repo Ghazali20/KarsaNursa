@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\TaskApplication;
 use App\Models\TaskDispute;
 use App\Models\User;
+use App\Notifications\PlatformNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -104,6 +105,23 @@ class DisputeController extends Controller
             ],
             ipAddress: $request->ip(),
         );
+
+        PlatformNotification::sendToAdmins(
+            type: 'dispute',
+            title: 'Laporan sengketa baru',
+            message: "{$reporter->name} melaporkan sengketa {$disputeCode} ({$validated['title']}) pada tugas \"{$application->task->title}\".",
+            url: '/admin/reports',
+        );
+
+        if ($initialStatus === 'waiting_employer') {
+            PlatformNotification::sendToUser(
+                user: $application->task->business->user,
+                type: 'dispute',
+                title: 'Sengketa baru dari Pekerja',
+                message: "{$reporter->name} mengajukan laporan {$disputeCode} ({$validated['title']}) pada tugas \"{$application->task->title}\".",
+                url: '/employer/applications',
+            );
+        }
 
         return back()->with('success', 'Laporan sengketa berhasil dikirim dan akan segera ditinjau Admin.');
     }

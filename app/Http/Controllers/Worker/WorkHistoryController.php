@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Worker;
 
+use App\Enums\TaskPaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\TaskApplication;
 use Illuminate\Http\Request;
@@ -37,17 +38,17 @@ class WorkHistoryController extends Controller
                 return max(60, (int) $minutes);
             }
 
-            return $app->payment?->status === 'paid' ? 240 : 0;
+            return in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true) ? 240 : 0;
         });
 
         $completedCount = $applications
-            ->filter(fn (TaskApplication $app): bool => $app->payment?->status === 'paid')
+            ->filter(fn (TaskApplication $app): bool => in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true))
             ->count();
 
         $joinedAt = $worker->created_at ?? Carbon::now();
 
         $histories = $applications->values()->map(function (TaskApplication $app): array {
-            $isPaid = $app->payment?->status === 'paid';
+            $isPaid = in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true);
             $isSubmitted = $app->proof_submitted_at !== null;
 
             $statusKey = $isPaid

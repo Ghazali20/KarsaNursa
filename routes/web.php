@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
 use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
+use App\Http\Controllers\Admin\PaymentValidationController as AdminPaymentValidationController;
 use App\Http\Controllers\Admin\TaskReviewController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\VerificationController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Employer\DashboardController as EmployerDashboardContro
 use App\Http\Controllers\Employer\TaskApplicationController as EmployerTaskApplicationController;
 use App\Http\Controllers\Employer\TaskController as EmployerTaskController;
 use App\Http\Controllers\Employer\TaskPaymentController as EmployerTaskPaymentController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Worker\DashboardController as WorkerDashboardController;
 use App\Http\Controllers\Worker\EarningsController as WorkerEarningsController;
 use App\Http\Controllers\Worker\NotificationController as WorkerNotificationController;
@@ -267,8 +269,9 @@ Route::middleware(['auth'])->group(function () {
                 [EmployerTaskApplicationController::class, 'decide']
             )->name('employer.tasks.applications.decide');
 
-            // Setujui hasil kerja & berikan upah.
-            Route::patch(
+            // Setujui hasil kerja & berikan upah (mendukung upload bukti transfer via POST/PATCH).
+            Route::match(
+                ['post', 'patch'],
                 '/employer/tasks/{task}/applications/{application}/approve-work',
                 [EmployerTaskApplicationController::class, 'approveWork']
             )->name('employer.tasks.applications.approve-work');
@@ -279,8 +282,9 @@ Route::middleware(['auth'])->group(function () {
                 [EmployerTaskApplicationController::class, 'giveFeedback']
             )->name('employer.tasks.applications.feedback');
 
-            // Mencatat pembayaran pekerja.
-            Route::patch(
+            // Mencatat pembayaran pekerja (mendukung upload bukti transfer via POST/PATCH).
+            Route::match(
+                ['post', 'patch'],
                 '/employer/applications/{application}/mark-paid',
                 [EmployerTaskPaymentController::class, 'markPaid']
             )->name('employer.applications.mark-paid');
@@ -299,6 +303,17 @@ Route::middleware(['auth'])->group(function () {
                 '/employer/payments',
                 [EmployerTaskPaymentController::class, 'index']
             )->name('employer.payments.index');
+
+            // Tandai notifikasi UMKM sebagai dibaca.
+            Route::post(
+                '/employer/notifications/{notification}/read',
+                [NotificationController::class, 'markAsRead']
+            )->name('employer.notifications.read');
+
+            Route::post(
+                '/employer/notifications/read-all',
+                [NotificationController::class, 'markAllAsRead']
+            )->name('employer.notifications.read-all');
         });
 
         // ========================================
@@ -417,6 +432,41 @@ Route::middleware(['auth'])->group(function () {
                 '/admin/logs',
                 [AdminActivityLogController::class, 'index']
             )->name('admin.logs.index');
+
+            // ====================================
+            // 6. VALIDASI PEMBAYARAN
+            // ====================================
+
+            Route::get(
+                '/admin/payments',
+                [AdminPaymentValidationController::class, 'index']
+            )->name('admin.payments.index');
+
+            Route::patch(
+                '/admin/payments/{payment}/validate',
+                [AdminPaymentValidationController::class, 'validateTransfer']
+            )->name('admin.payments.validate');
+
+            Route::patch(
+                '/admin/payments/{payment}/reject',
+                [AdminPaymentValidationController::class, 'rejectTransfer']
+            )->name('admin.payments.reject');
+
+            Route::post(
+                '/admin/payments/{payment}/disburse',
+                [AdminPaymentValidationController::class, 'disburse']
+            )->name('admin.payments.disburse');
+
+            // Tandai notifikasi Admin sebagai dibaca.
+            Route::post(
+                '/admin/notifications/{notification}/read',
+                [NotificationController::class, 'markAsRead']
+            )->name('admin.notifications.read');
+
+            Route::post(
+                '/admin/notifications/read-all',
+                [NotificationController::class, 'markAllAsRead']
+            )->name('admin.notifications.read-all');
 
             // ====================================
             // PEMERIKSAAN DOKUMEN

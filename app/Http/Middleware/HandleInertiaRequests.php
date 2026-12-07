@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\TaskPaymentStatus;
 use App\Models\TaskApplication;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -29,6 +31,40 @@ class HandleInertiaRequests extends Middleware
                     'role' => $user->role ?? null,
                     'verification_status' => $user->verification_status ?? 'pending',
                 ] : null,
+                'notifications' => function () use ($user): array {
+                    if ($user === null || ! in_array($user->role, ['admin', 'employer'], true)) {
+                        return [];
+                    }
+
+                    $fallbackUrl = $user->role === 'admin' ? '/admin' : '/employer/dashboard';
+
+                    return $user->notifications()
+                        ->latest()
+                        ->limit(15)
+                        ->get()
+                        ->map(function (DatabaseNotification $notification) use ($fallbackUrl): array {
+                            $data = $notification->data;
+
+                            return [
+                                'id' => (string) $notification->getKey(),
+                                'type' => (string) ($data['type'] ?? 'info'),
+                                'title' => (string) ($data['title'] ?? 'Notifikasi'),
+                                'description' => (string) ($data['message'] ?? ''),
+                                'timeLabel' => $notification->created_at?->diffForHumans() ?? 'Baru saja',
+                                'href' => (string) ($data['url'] ?? $fallbackUrl),
+                                'readAt' => $notification->read_at?->toIso8601String(),
+                            ];
+                        })
+                        ->values()
+                        ->all();
+                },
+                'unreadNotificationsCount' => function () use ($user): int {
+                    if ($user === null || ! in_array($user->role, ['admin', 'employer'], true)) {
+                        return 0;
+                    }
+
+                    return $user->unreadNotifications()->count();
+                },
             ],
             'workerNotifications' => function () use ($user) {
                 if ($user === null || ($user->role ?? null) !== 'worker') {
@@ -48,7 +84,7 @@ class HandleInertiaRequests extends Middleware
                     $taskTitle = $app->task->title ?? 'Tugas';
                     $businessName = $app->task->business->name ?? 'UMKM Mitra';
 
-                    if ($app->payment?->status === 'paid') {
+                    if (in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true)) {
                         $amountFormatted = 'Rp '.number_format(
                             (int) $app->payment->amount,
                             0,

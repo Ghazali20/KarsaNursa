@@ -2,7 +2,6 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     ArrowUpRight,
-    Bell,
     Briefcase,
     CheckCircle2,
     ChevronDown,
@@ -27,6 +26,7 @@ import React, { useState } from 'react';
 import { toast } from 'sonner';
 
 import karsaNusaLogo from '@/assets/karsanusa-logo.png';
+import NotificationBell from '@/components/notification-bell';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -383,36 +383,38 @@ export default function EmployerDashboard({
                     }`}
                 >
                     {/* Header Sidebar: Brand Logo */}
-                    <div className="flex h-[72px] items-center justify-between border-b border-[#DFE6ED] px-6">
-                        <Link
-                            href="/employer/dashboard"
-                            className="flex cursor-pointer items-center gap-2.5"
-                        >
-                            <img
-                                src={karsaNusaLogo}
-                                alt="Karsa Nusa"
-                                className="h-7 w-auto object-contain"
-                            />
-                        </Link>
+                    <div className="bg-white px-4 pt-6 pb-3">
+                        <div className="mb-4 flex items-center justify-between">
+                            <Link
+                                href="/employer/dashboard"
+                                className="inline-flex w-fit cursor-pointer items-center"
+                            >
+                                <img
+                                    src={karsaNusaLogo}
+                                    alt="Karsa Nusa"
+                                    className="h-auto w-[100px] object-contain"
+                                />
+                            </Link>
 
-                        <button
-                            type="button"
-                            onClick={() => setMobileMenuOpen(false)}
-                            className="rounded-lg p-1.5 text-[#607087] hover:bg-[#F7F9FB] lg:hidden"
-                            aria-label="Tutup menu"
-                        >
-                            <X className="size-5" />
-                        </button>
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="rounded-lg p-1.5 text-[#607087] hover:bg-[#F7F9FB] lg:hidden"
+                                aria-label="Tutup menu"
+                            >
+                                <X className="size-5" />
+                            </button>
+                        </div>
+
+                        <p className="px-3 text-[10px] font-bold tracking-[0.14em] text-[#93A2B5] uppercase">
+                            DASHBOARD UMKM
+                        </p>
                     </div>
 
                     {/* Menu Navigasi Sidebar */}
-                    <div className="flex flex-1 flex-col justify-between overflow-y-auto px-4 py-5">
+                    <div className="flex flex-1 flex-col justify-between overflow-y-auto px-4 pt-2 pb-5">
                         <div>
-                            <p className="px-3 text-[10px] font-bold tracking-[0.14em] text-[#93A2B5] uppercase">
-                                DASHBOARD UMKM
-                            </p>
-
-                            <nav className="mt-3 space-y-1">
+                            <nav className="space-y-1">
                                 {/* Dashboard / Overview (AKTIF SOLID #21477F) */}
                                 <Link
                                     href="/employer/dashboard"
@@ -507,16 +509,7 @@ export default function EmployerDashboard({
                         </div>
 
                         <div className="flex items-center gap-3 sm:gap-4">
-                            <Link
-                                href="/employer/applications"
-                                className="relative flex size-10 items-center justify-center rounded-xl text-[#607087] transition hover:bg-[#F7F9FB] hover:text-[#17233A]"
-                                aria-label="Notifikasi"
-                            >
-                                <Bell className="size-5" />
-                                {pendingApplicants > 0 && (
-                                    <span className="absolute top-2 right-2 size-2 rounded-full bg-[#D98A48]" />
-                                )}
-                            </Link>
+                            <NotificationBell role="employer" />
 
                             <div className="h-7 w-px bg-[#DFE6ED]" />
 

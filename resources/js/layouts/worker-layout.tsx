@@ -1,7 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
-    Briefcase,
     CheckCircle2,
     ChevronDown,
     Clock,
@@ -17,6 +16,7 @@ import {
     XCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import karsaNusaLogo from '@/assets/karsanusa-logo.png';
 
 type NavItem = {
     label: string;
@@ -184,7 +184,7 @@ export default function WorkerLayout({
     };
 
     return (
-        <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900">
+        <div className="flex min-h-screen bg-[#F2F7FA] text-slate-900">
             {/* OVERLAY MOBILE */}
             {mobileMenuOpen && (
                 <div
@@ -200,40 +200,36 @@ export default function WorkerLayout({
                 }`}
             >
                 {/* LOGO BRAND */}
-                <div className="flex items-center justify-between px-6 pt-6 pb-5">
-                    <Link
-                        href="/worker/dashboard"
-                        className="flex flex-col items-start gap-1"
-                    >
-                        <div className="flex items-center gap-2.5">
-                            <div className="flex size-9 items-center justify-center rounded-xl bg-[#1E4479] text-white shadow-xs">
-                                <Briefcase className="size-5" />
-                            </div>
-                            <span className="text-lg font-extrabold tracking-tight text-[#1E4479]">
-                                karsa Nusa
-                            </span>
-                        </div>
-                    </Link>
+                <div className="bg-white px-4 pt-6 pb-3">
+                    <div className="mb-4 flex items-center justify-between">
+                        <Link
+                            href="/worker/dashboard"
+                            className="inline-flex w-fit items-center"
+                        >
+                            <img
+                                src={karsaNusaLogo}
+                                alt="Karsa Nusa"
+                                className="h-auto w-[100px] object-contain"
+                            />
+                        </Link>
 
-                    <button
-                        type="button"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
-                        aria-label="Tutup menu"
-                    >
-                        <X className="size-5" />
-                    </button>
-                </div>
+                        <button
+                            type="button"
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
+                            aria-label="Tutup menu"
+                        >
+                            <X className="size-5" />
+                        </button>
+                    </div>
 
-                {/* SECTION TITLE */}
-                <div className="px-6 pt-2 pb-2">
-                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <p className="px-3 text-[10px] font-bold tracking-[0.14em] text-slate-400 uppercase">
                         Dashboard Pekerja
                     </p>
                 </div>
 
                 {/* MENU NAVIGASI */}
-                <nav className="flex-1 space-y-1.5 px-4 py-2">
+                <nav className="flex-1 space-y-1.5 px-4 pt-2 pb-4">
                     {navItems.map((item, idx) => {
                         const Icon = item.icon;
                         const active = isActive(item, idx);

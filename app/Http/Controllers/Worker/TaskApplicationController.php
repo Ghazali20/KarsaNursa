@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\TaskApplication;
+use App\Notifications\PlatformNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -184,6 +185,15 @@ class TaskApplicationController extends Controller
             ipAddress: $request->ip(),
         );
 
+        $task->loadMissing('business.user');
+        PlatformNotification::sendToUser(
+            user: $task->business->user,
+            type: 'application',
+            title: 'Pelamar baru masuk',
+            message: "{$worker->name} melamar pada tugas \"{$task->title}\".",
+            url: '/employer/applications',
+        );
+
         return to_route('worker.tasks.show', $task)->with(
             'success',
             'Lamaran berhasil dikirim dan menunggu seleksi UMKM.'
@@ -280,7 +290,7 @@ class TaskApplicationController extends Controller
             'proof_submitted_at' => now(),
         ]);
 
-        $application->loadMissing('task:id,title');
+        $application->loadMissing('task.business.user');
         $taskTitle = $application->task->title;
         ActivityLog::record(
             category: 'system',
@@ -293,6 +303,14 @@ class TaskApplicationController extends Controller
                 'tugas' => $taskTitle,
             ],
             ipAddress: $request->ip(),
+        );
+
+        PlatformNotification::sendToUser(
+            user: $application->task->business->user,
+            type: 'proof',
+            title: 'Bukti kerja dikirim',
+            message: "{$worker->name} mengunggah bukti penyelesaian untuk tugas \"{$taskTitle}\".",
+            url: "/employer/tasks/{$application->task_id}/applications",
         );
 
         return back()->with('success', 'Bukti penyelesaian tugas berhasil dikirim ke UMKM.');

@@ -226,47 +226,6 @@ export default function WorkerDashboard({
                             di sekitar Anda hari ini.
                         </p>
                     </div>
-
-                    {/* SWITCH SIAP MENERIMA TUGAS */}
-                    <div className="flex items-center justify-between gap-4 self-start rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:self-center">
-                        <div className="flex items-center gap-3">
-                            <span
-                                className={`size-2.5 rounded-full ${
-                                    isAvailable
-                                        ? 'bg-emerald-500 ring-4 ring-emerald-500/15'
-                                        : 'bg-slate-300'
-                                }`}
-                            />
-                            <div>
-                                <p className="text-xs font-bold text-slate-900">
-                                    Siap menerima tugas
-                                </p>
-                                <p className="text-[11px] text-slate-400">
-                                    {isAvailable
-                                        ? 'Profilmu terlihat oleh UMKM'
-                                        : 'Profilmu sedang disembunyikan'}
-                                </p>
-                            </div>
-                        </div>
-
-                        <button
-                            type="button"
-                            role="switch"
-                            aria-checked={isAvailable}
-                            onClick={() => setIsAvailable((prev) => !prev)}
-                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                                isAvailable ? 'bg-[#1E4479]' : 'bg-slate-200'
-                            }`}
-                        >
-                            <span
-                                className={`pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-xs transition duration-200 ${
-                                    isAvailable
-                                        ? 'translate-x-5'
-                                        : 'translate-x-0'
-                                }`}
-                            />
-                        </button>
-                    </div>
                 </section>
 
                 {/* 2. TIGA KARTU STATISTIK UTAMA */}

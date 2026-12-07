@@ -11,6 +11,7 @@ import {
     Search,
     ShieldCheck,
     Users,
+    Wallet,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -50,6 +51,11 @@ const adminItems = [
         title: 'Manajemen Tugas',
         href: '/admin/tasks',
         icon: BriefcaseBusiness,
+    },
+    {
+        title: 'Validasi Pembayaran',
+        href: '/admin/payments',
+        icon: Wallet,
     },
     {
         title: 'Sengketa & Laporan',

@@ -11,18 +11,21 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $user_id
  * @property string $identity_type
- * @property Carbon|null $date_of_birth
  * @property string|null $address
  * @property list<string>|null $skills
+ * @property string|null $bank_name
+ * @property string|null $account_number
+ * @property string|null $account_holder_name
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable([
     'user_id',
     'identity_type',
-    'date_of_birth',
     'address',
-    'skills',
+    'bank_name',
+    'account_number',
+    'account_holder_name',
 ])]
 class WorkerProfile extends Model
 {
@@ -32,13 +35,5 @@ class WorkerProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    protected function casts(): array
-    {
-        return [
-            'date_of_birth' => 'date',
-            'skills' => 'array',
-        ];
     }
 }

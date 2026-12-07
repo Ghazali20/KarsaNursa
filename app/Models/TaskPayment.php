@@ -11,6 +11,14 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $task_application_id
  * @property int $amount
+ * @property int $admin_fee
+ * @property int $total_paid_by_employer
+ * @property string|null $employer_transfer_proof_path
+ * @property Carbon|null $admin_validated_at
+ * @property int|null $validated_by
+ * @property string|null $admin_disbursement_proof_path
+ * @property Carbon|null $disbursed_at
+ * @property string|null $validation_note
  * @property string $status
  * @property Carbon|null $paid_at
  * @property Carbon|null $created_at
@@ -19,6 +27,14 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'task_application_id',
     'amount',
+    'admin_fee',
+    'total_paid_by_employer',
+    'employer_transfer_proof_path',
+    'admin_validated_at',
+    'validated_by',
+    'admin_disbursement_proof_path',
+    'disbursed_at',
+    'validation_note',
     'status',
     'paid_at',
 ])]
@@ -33,11 +49,21 @@ class TaskPayment extends Model
         );
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function validator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'validated_by');
+    }
+
     protected function casts(): array
     {
         return [
             'amount' => 'integer',
+            'admin_fee' => 'integer',
+            'total_paid_by_employer' => 'integer',
             'paid_at' => 'datetime',
+            'admin_validated_at' => 'datetime',
+            'disbursed_at' => 'datetime',
         ];
     }
 }

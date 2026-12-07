@@ -1,6 +1,14 @@
 import { Head, usePage } from '@inertiajs/react';
-import { BadgeCheck, Briefcase, FileSpreadsheet, Star, X } from 'lucide-react';
+import {
+    BadgeCheck,
+    Briefcase,
+    FileSpreadsheet,
+    Flag,
+    Star,
+    X,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import DisputeReportModal from '@/components/dispute-report-modal';
 
 type HistoryItem = {
     id: number;
@@ -125,6 +133,9 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
     );
     const [selectedScore, setSelectedScore] = useState<number>(5);
     const [commentInput, setCommentInput] = useState<string>('');
+    const [disputeTarget, setDisputeTarget] = useState<HistoryItem | null>(
+        null,
+    );
 
     const handleExportPortfolio = () => {
         const headers = [
@@ -323,17 +334,30 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
                                         )}
                                     </div>
 
-                                    {item.canReview && (
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        {item.canReview && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    openReviewModal(item)
+                                                }
+                                                className="cursor-pointer text-xs font-semibold text-slate-500 transition hover:text-[#1E4479]"
+                                            >
+                                                Beri Ulasan
+                                            </button>
+                                        )}
+
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                openReviewModal(item)
+                                                setDisputeTarget(item)
                                             }
-                                            className="text-xs font-semibold text-slate-500 transition hover:text-[#1E4479]"
+                                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100"
                                         >
-                                            Beri Ulasan
+                                            <Flag className="size-3.5" />
+                                            <span>Laporkan Masalah</span>
                                         </button>
-                                    )}
+                                    </div>
                                 </div>
                             </article>
                         ))}
@@ -431,6 +455,24 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
                     </div>
                 </div>
             )}
+            <DisputeReportModal
+                open={disputeTarget !== null}
+                onClose={() => setDisputeTarget(null)}
+                submitUrl={
+                    disputeTarget
+                        ? `/worker/applications/${disputeTarget.id}/disputes`
+                        : ''
+                }
+                contextTitle={disputeTarget?.taskTitle ?? ''}
+                subtitle={disputeTarget?.businessName}
+                categories={[
+                    'Nominal upah kurang / tidak sesuai',
+                    'Bukti kerja ditolak',
+                    'Upah belum dicairkan',
+                    'Ketidaksesuaian jadwal/lokasi',
+                    'Lainnya',
+                ]}
+            />
         </>
     );
 }

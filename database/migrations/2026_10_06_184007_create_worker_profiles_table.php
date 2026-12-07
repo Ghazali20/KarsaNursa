@@ -17,9 +17,7 @@ return new class extends Migration
                 ->cascadeOnDelete();
 
             $table->string('identity_type');
-            $table->date('date_of_birth')->nullable();
             $table->text('address')->nullable();
-            $table->json('skills')->nullable();
 
             $table->timestamps();
         });

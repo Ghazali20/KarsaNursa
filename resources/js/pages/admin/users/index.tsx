@@ -27,6 +27,9 @@ type PendingUser = {
     name: string;
     email: string;
     businessName: string | null;
+    bankName?: string | null;
+    accountNumber?: string | null;
+    accountHolderName?: string | null;
     accountStatus: 'pending' | 'approved' | 'rejected';
     documentStatus: string;
     role: 'worker' | 'employer';
@@ -760,6 +763,18 @@ export default function AdminUsers({ stats, queue, filters }: Props) {
                                         : ''}{' '}
                                     · ID #{previewUser.id} · {previewUser.email}
                                 </p>
+                                {previewUser.role === 'worker' &&
+                                    previewUser.bankName &&
+                                    previewUser.accountNumber && (
+                                        <p className="mt-1 text-xs font-medium text-[#173B7A]">
+                                            Rekening Pencairan:{' '}
+                                            {previewUser.bankName} ·{' '}
+                                            {previewUser.accountNumber}
+                                            {previewUser.accountHolderName
+                                                ? ` (a.n. ${previewUser.accountHolderName})`
+                                                : ''}
+                                        </p>
+                                    )}
                             </div>
 
                             <button
