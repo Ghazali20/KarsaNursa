@@ -111,6 +111,7 @@ class MultiWorkerTaskCompletionTest extends TestCase
         $this->actingAs($employer)
             ->post("/employer/tasks/{$task->id}/applications/{$app1->id}/approve-work", [
                 'transfer_proof' => UploadedFile::fake()->create('tf1.pdf', 100, 'application/pdf'),
+                'rating' => 5,
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
@@ -161,6 +162,7 @@ class MultiWorkerTaskCompletionTest extends TestCase
         $this->actingAs($employer)
             ->post("/employer/tasks/{$task->id}/applications/{$app2->id}/approve-work", [
                 'transfer_proof' => UploadedFile::fake()->create('tf2.pdf', 100, 'application/pdf'),
+                'rating' => 5,
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
@@ -213,6 +215,7 @@ class MultiWorkerTaskCompletionTest extends TestCase
         $this->actingAs($employer)
             ->post("/employer/tasks/{$task->id}/applications/{$app3->id}/approve-work", [
                 'transfer_proof' => UploadedFile::fake()->create('tf3.pdf', 100, 'application/pdf'),
+                'rating' => 5,
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();

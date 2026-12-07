@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $bank_name
  * @property string|null $account_number
  * @property string|null $account_holder_name
+ * @property float $rating_avg
+ * @property int $rating_count
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -26,9 +28,19 @@ use Illuminate\Support\Carbon;
     'bank_name',
     'account_number',
     'account_holder_name',
+    'rating_avg',
+    'rating_count',
 ])]
 class WorkerProfile extends Model
 {
+    protected function casts(): array
+    {
+        return [
+            'rating_avg' => 'float',
+            'rating_count' => 'integer',
+        ];
+    }
+
     /**
      * @return BelongsTo<User, $this>
      */

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
@@ -22,6 +23,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $proof_photo_path
  * @property string|null $activity_notes
  * @property Carbon|null $proof_submitted_at
+ * @property Carbon|null $employer_rated_at
+ * @property Carbon|null $worker_rated_at
  * @property string|null $applicant_note
  * @property string|null $qualification_document_path
  * @property bool $schedule_confirmed
@@ -44,6 +47,8 @@ use Illuminate\Support\Carbon;
     'proof_photo_path',
     'activity_notes',
     'proof_submitted_at',
+    'employer_rated_at',
+    'worker_rated_at',
 ])]
 class TaskApplication extends Model
 {
@@ -68,6 +73,12 @@ class TaskApplication extends Model
         );
     }
 
+    /** @return HasMany<TaskReview, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(TaskReview::class, 'task_application_id');
+    }
+
     /** @return BelongsTo<User, $this> */
     public function reviewer(): BelongsTo
     {
@@ -81,6 +92,8 @@ class TaskApplication extends Model
             'checked_in_at' => 'datetime',
             'checked_out_at' => 'datetime',
             'proof_submitted_at' => 'datetime',
+            'employer_rated_at' => 'datetime',
+            'worker_rated_at' => 'datetime',
             'schedule_confirmed' => 'boolean',
         ];
     }

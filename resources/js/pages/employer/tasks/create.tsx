@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import React, { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
+import LocationPinPicker from '@/components/location-pin-picker';
 import EmployerDashboard, { type EmployerDashboardProps } from '../dashboard';
 
 // ==========================================
@@ -504,6 +505,16 @@ export default function CreateTask(props: EmployerDashboardProps) {
                                 />
                                 <FieldError message={errors.location_address} />
                             </div>
+
+                            {/* 4B. Peta Interaktif & GPS Otomatis */}
+                            <LocationPinPicker
+                                latitude={form.latitude}
+                                longitude={form.longitude}
+                                onChange={(lat, lng) => {
+                                    updateField('latitude', lat);
+                                    updateField('longitude', lng);
+                                }}
+                            />
 
                             {/* 5. Grid 2 Kolom: Kuota Pekerja & Upah Bersih */}
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

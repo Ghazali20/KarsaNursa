@@ -46,6 +46,12 @@ export type ApplicationPayment = {
     id?: number | null;
     status: string;
     statusLabel?: string;
+    baseWage?: number;
+    lateMinutes?: number;
+    latePenaltyPercent?: number;
+    latePenaltyAmount?: number;
+    isLate?: boolean;
+    lateDurationLabel?: string;
     amount: number;
     adminFee?: number;
     totalPaidByEmployer?: number;
@@ -1721,6 +1727,17 @@ export default function EmployerTaskApplications({
                 }
                 taskTitle={task.title}
                 workerName={escrowTarget?.workerName ?? ''}
+                baseWage={
+                    escrowTarget?.payment?.baseWage ?? task.wageAmount ?? 0
+                }
+                lateMinutes={escrowTarget?.payment?.lateMinutes ?? 0}
+                latePenaltyPercent={
+                    escrowTarget?.payment?.latePenaltyPercent ?? 0
+                }
+                latePenaltyAmount={
+                    escrowTarget?.payment?.latePenaltyAmount ?? 0
+                }
+                lateDurationLabel={escrowTarget?.payment?.lateDurationLabel}
                 amount={escrowTarget?.payment?.amount ?? task.wageAmount ?? 0}
                 adminFee={
                     escrowTarget?.payment?.adminFee ??
@@ -1740,6 +1757,7 @@ export default function EmployerTaskApplications({
                         )
                 }
                 validationNote={escrowTarget?.payment?.validationNote}
+                requireRating={true}
             />
 
             <DisputeReportModal

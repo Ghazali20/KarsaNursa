@@ -10,6 +10,10 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $task_application_id
+ * @property int $base_wage
+ * @property int $late_minutes
+ * @property int $late_penalty_percent
+ * @property int $late_penalty_amount
  * @property int $amount
  * @property int $admin_fee
  * @property int $total_paid_by_employer
@@ -26,6 +30,10 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'task_application_id',
+    'base_wage',
+    'late_minutes',
+    'late_penalty_percent',
+    'late_penalty_amount',
     'amount',
     'admin_fee',
     'total_paid_by_employer',
@@ -58,6 +66,10 @@ class TaskPayment extends Model
     protected function casts(): array
     {
         return [
+            'base_wage' => 'integer',
+            'late_minutes' => 'integer',
+            'late_penalty_percent' => 'integer',
+            'late_penalty_amount' => 'integer',
             'amount' => 'integer',
             'admin_fee' => 'integer',
             'total_paid_by_employer' => 'integer',

@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     BadgeCheck,
     Briefcase,
@@ -7,7 +7,8 @@ import {
     Star,
     X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import DisputeReportModal from '@/components/dispute-report-modal';
 
 type HistoryItem = {
@@ -16,6 +17,10 @@ type HistoryItem = {
     businessName: string;
     dateLabel: string;
     wageAmount: number;
+    baseWage?: number;
+    lateMinutes?: number;
+    latePenaltyPercent?: number;
+    latePenaltyAmount?: number;
     statusKey: 'approved' | 'processing' | 'pending';
     statusLabel: string;
     rating: number | null;
@@ -36,8 +41,6 @@ type Props = {
     profile: WorkerProfileSummary;
     histories: HistoryItem[];
 };
-
-type SavedReviewMap = Record<number, { rating: number; comment: string }>;
 
 function formatRupiah(value: number): string {
     return new Intl.NumberFormat('id-ID', {
@@ -67,72 +70,12 @@ function statusBadgeClass(statusKey: HistoryItem['statusKey']): string {
 }
 
 export default function WorkerHistoryIndex({ profile, histories }: Props) {
-    const page = usePage();
-    const authUser = (
-        page.props as { auth?: { user?: { id?: number; name?: string } } }
-    ).auth?.user;
-    const storageKey = `karsanusa_worker_reviews_${authUser?.id ?? 'guest'}`;
-
-    const [items, setItems] = useState<HistoryItem[]>(() => {
-        if (typeof window === 'undefined') return histories;
-        try {
-            const raw = window.localStorage.getItem(storageKey);
-            const saved: SavedReviewMap = raw ? JSON.parse(raw) : {};
-            return histories.map((row) =>
-                saved[row.id]
-                    ? {
-                          ...row,
-                          rating: saved[row.id].rating,
-                          reviewComment: saved[row.id].comment,
-                      }
-                    : row,
-            );
-        } catch {
-            return histories;
-        }
-    });
-
-    useEffect(() => {
-        try {
-            const mapToSave: SavedReviewMap = {};
-            for (const row of items) {
-                if (row.rating !== null) {
-                    mapToSave[row.id] = {
-                        rating: row.rating,
-                        comment: row.reviewComment ?? '',
-                    };
-                }
-            }
-            window.localStorage.setItem(storageKey, JSON.stringify(mapToSave));
-        } catch {
-            // Abaikan error penyimpanan browser
-        }
-    }, [items, storageKey]);
-
-    const liveRatingStats = useMemo(() => {
-        const rated = items.filter((row) => row.rating !== null);
-        const count = rated.length;
-        if (count === 0) {
-            return {
-                ratingText: '0,0',
-                reviewCount: 0,
-            };
-        }
-
-        const total = rated.reduce((sum, row) => sum + (row.rating ?? 0), 0);
-        const avg = (total / count).toFixed(1).replace('.', ',');
-
-        return {
-            ratingText: avg,
-            reviewCount: count,
-        };
-    }, [items]);
-
     const [reviewModalItem, setReviewModalItem] = useState<HistoryItem | null>(
         null,
     );
     const [selectedScore, setSelectedScore] = useState<number>(5);
     const [commentInput, setCommentInput] = useState<string>('');
+    const [submittingReview, setSubmittingReview] = useState<boolean>(false);
     const [disputeTarget, setDisputeTarget] = useState<HistoryItem | null>(
         null,
     );
@@ -147,7 +90,7 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
             'Rating',
             'Ulasan',
         ];
-        const rows = items.map((row) =>
+        const rows = histories.map((row) =>
             [
                 `"${row.taskTitle.replace(/"/g, '""')}"`,
                 `"${row.businessName.replace(/"/g, '""')}"`,
@@ -181,24 +124,31 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
 
     const handleSaveReview = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!reviewModalItem) return;
+        if (!reviewModalItem || submittingReview) return;
 
-        const cleanComment =
-            commentInput.trim() ||
-            'Pengalaman kerja berjalan lancar dan profesional.';
-
-        setItems((prev) =>
-            prev.map((row) =>
-                row.id === reviewModalItem.id
-                    ? {
-                          ...row,
-                          rating: selectedScore,
-                          reviewComment: cleanComment,
-                      }
-                    : row,
-            ),
+        setSubmittingReview(true);
+        router.post(
+            `/worker/applications/${reviewModalItem.id}/review`,
+            {
+                rating: selectedScore,
+                comment: commentInput.trim(),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success('Ulasan untuk UMKM berhasil disimpan.');
+                    setReviewModalItem(null);
+                },
+                onError: (errors) => {
+                    toast.error(
+                        Object.values(errors)[0] ?? 'Gagal menyimpan ulasan.',
+                    );
+                },
+                onFinish: () => {
+                    setSubmittingReview(false);
+                },
+            },
         );
-        setReviewModalItem(null);
     };
 
     return (
@@ -256,17 +206,17 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
                         <Star className="size-5 fill-amber-400 text-amber-400" />
                         <div>
                             <p className="text-lg leading-none font-extrabold text-slate-900">
-                                {liveRatingStats.ratingText}
+                                {profile.rating}
                             </p>
                             <p className="mt-1 text-[11px] text-slate-400">
-                                dari {liveRatingStats.reviewCount} ulasan
+                                dari {profile.reviewCount} ulasan
                             </p>
                         </div>
                     </div>
                 </section>
 
                 {/* 3. DAFTAR KARTU RIWAYAT KERJA */}
-                {items.length === 0 ? (
+                {histories.length === 0 ? (
                     <section className="rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center shadow-2xs">
                         <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#EAF1FA] text-[#1E4479]">
                             <Briefcase className="size-6" />
@@ -281,7 +231,7 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
                     </section>
                 ) : (
                     <section className="space-y-4">
-                        {items.map((item) => (
+                        {histories.map((item) => (
                             <article
                                 key={item.id}
                                 className="rounded-2xl border border-slate-200/90 bg-white px-6 py-5 shadow-2xs transition hover:border-slate-300"
@@ -317,14 +267,26 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
                                             {formatRupiah(item.wageAmount)}
                                         </span>
 
+                                        {(item.latePenaltyAmount ?? 0) > 0 && (
+                                            <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                                                Potongan telat{' '}
+                                                {item.latePenaltyPercent}% (-
+                                                {formatRupiah(
+                                                    item.latePenaltyAmount ?? 0,
+                                                )}
+                                                )
+                                            </span>
+                                        )}
+
                                         {item.rating !== null && (
-                                            <div className="flex items-center gap-1.5 text-xs">
+                                            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs">
                                                 <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                                                <span className="font-bold text-amber-600">
+                                                <span className="font-bold text-amber-700">
+                                                    Sudah Diulas ★{' '}
                                                     {item.rating.toFixed(1)}
                                                 </span>
                                                 {item.reviewComment && (
-                                                    <span className="text-slate-400">
+                                                    <span className="text-slate-500">
                                                         · &ldquo;
                                                         {item.reviewComment}
                                                         &rdquo;
@@ -341,9 +303,10 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
                                                 onClick={() =>
                                                     openReviewModal(item)
                                                 }
-                                                className="cursor-pointer text-xs font-semibold text-slate-500 transition hover:text-[#1E4479]"
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#1E4479] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#173765]"
                                             >
-                                                Beri Ulasan
+                                                <Star className="size-3.5" />
+                                                <span>Beri Ulasan UMKM</span>
                                             </button>
                                         )}
 

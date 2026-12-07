@@ -82,6 +82,10 @@ class TaskController extends Controller
 
                 'businessName' => $task->business->name,
 
+                'businessRatingAvg' => (float) ($task->business->rating_avg ?? 0),
+
+                'businessRatingCount' => (int) ($task->business->rating_count ?? 0),
+
                 'applicationDeadline' => $task
                     ->application_deadline
                     ?->format('d/m/Y H:i'),
@@ -314,6 +318,10 @@ class TaskController extends Controller
 
                 'businessName' => $task->business->name
                     ?? 'UMKM tidak tersedia',
+
+                'businessRatingAvg' => (float) ($task->business->rating_avg ?? 0),
+
+                'businessRatingCount' => (int) ($task->business->rating_count ?? 0),
 
                 'workerQuota' => $task->worker_quota,
 

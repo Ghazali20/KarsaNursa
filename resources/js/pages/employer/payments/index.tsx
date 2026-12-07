@@ -44,6 +44,10 @@ export type LedgerTransaction = {
     date: string;
     shortDate: string;
     hours: string;
+    baseWage?: number;
+    lateMinutes?: number;
+    latePenaltyPercent?: number;
+    latePenaltyAmount?: number;
     wage: number;
     adminFee?: number;
     totalPaidByEmployer?: number;
@@ -667,7 +671,26 @@ export default function EmployerPaymentsIndex({
                                                     </td>
 
                                                     <td className="px-4 py-3.5 text-right font-bold text-[#17233A]">
-                                                        {formatRupiah(row.wage)}
+                                                        <div>
+                                                            {formatRupiah(
+                                                                row.wage,
+                                                            )}
+                                                        </div>
+                                                        {(row.latePenaltyAmount ??
+                                                            0) > 0 && (
+                                                            <div className="mt-0.5 text-[11px] font-medium text-rose-600">
+                                                                Potongan telat{' '}
+                                                                {
+                                                                    row.latePenaltyPercent
+                                                                }
+                                                                % (-
+                                                                {formatRupiah(
+                                                                    row.latePenaltyAmount ??
+                                                                        0,
+                                                                )}
+                                                                )
+                                                            </div>
+                                                        )}
                                                     </td>
 
                                                     <td className="px-4 py-3.5 text-right text-[#607087]">

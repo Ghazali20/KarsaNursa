@@ -6,6 +6,7 @@ import {
     FileCheck2,
     Flag,
     ImagePlus,
+    LocateFixed,
     MapPin,
     Search,
     Trash2,
@@ -18,11 +19,19 @@ type Application = {
     id: number;
     taskTitle: string;
     businessName: string;
+    taskLatitude?: number | null;
+    taskLongitude?: number | null;
     status: 'pending' | 'accepted' | 'rejected';
     appliedAt: string | null;
     reviewNotes: string | null;
     reviewedAt: string | null;
     wageAmount: number;
+    baseWage?: number;
+    lateMinutes?: number;
+    latePenaltyPercent?: number;
+    latePenaltyAmount?: number;
+    endsAtIso?: string | null;
+    endsAtLabel?: string | null;
     paymentStatus: 'pending' | 'paid' | 'cancelled' | null;
     paidAt: string | null;
     checkedInAt: string | null;
@@ -52,6 +61,29 @@ function formatDuration(totalSeconds: number): string {
     const mins = Math.floor((safeSeconds % 3600) / 60);
     const secs = safeSeconds % 60;
     return [hrs, mins, secs].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+function haversineMeters(
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number,
+): number {
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const R = 6371000;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function formatDistanceLabel(meters: number): string {
+    if (meters < 1000) {
+        return `${Math.round(meters)} meter`;
+    }
+    return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
 }
 
 function statusLabel(status: Application['status']): string {
@@ -96,6 +128,95 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
     const [disputeTarget, setDisputeTarget] = useState<Application | null>(
         null,
     );
+    const [gpsCoords, setGpsCoords] = useState<{
+        lat: number;
+        lng: number;
+    } | null>(null);
+    const [gpsState, setGpsState] = useState<
+        'idle' | 'locating' | 'granted' | 'denied' | 'unsupported'
+    >('idle');
+
+    const requestBrowserLocation = () => {
+        if (typeof navigator === 'undefined' || !navigator.geolocation) {
+            setGpsState('unsupported');
+            return;
+        }
+        setGpsState('locating');
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                setGpsCoords({
+                    lat: pos.coords.latitude,
+                    lng: pos.coords.longitude,
+                });
+                setGpsState('granted');
+            },
+            () => {
+                setGpsState('denied');
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 15000,
+            },
+        );
+    };
+
+    useEffect(() => {
+        if (!activeApplication) return;
+        if (typeof navigator === 'undefined' || !navigator.geolocation) {
+            setGpsState('unsupported');
+            return;
+        }
+
+        setGpsState('locating');
+        const watchId = navigator.geolocation.watchPosition(
+            (pos) => {
+                setGpsCoords({
+                    lat: pos.coords.latitude,
+                    lng: pos.coords.longitude,
+                });
+                setGpsState('granted');
+            },
+            () => {
+                setGpsState('denied');
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 15000,
+            },
+        );
+
+        return () => navigator.geolocation.clearWatch(watchId);
+    }, [activeApplication?.id]);
+
+    const hasTaskCoordinates =
+        activeApplication?.taskLatitude !== null &&
+        activeApplication?.taskLatitude !== undefined &&
+        activeApplication?.taskLongitude !== null &&
+        activeApplication?.taskLongitude !== undefined;
+
+    const distanceMeters =
+        hasTaskCoordinates &&
+        gpsCoords &&
+        activeApplication?.taskLatitude != null &&
+        activeApplication?.taskLongitude != null
+            ? haversineMeters(
+                  gpsCoords.lat,
+                  gpsCoords.lng,
+                  activeApplication.taskLatitude,
+                  activeApplication.taskLongitude,
+              )
+            : null;
+
+    const isWithinRadius =
+        !hasTaskCoordinates ||
+        (distanceMeters !== null && distanceMeters <= 500);
+
+    const canCheckInByLocation =
+        Boolean(activeApplication?.checkedInAt) ||
+        !hasTaskCoordinates ||
+        (gpsState === 'granted' && isWithinRadius);
 
     // Sinkronkan data dari database saat halaman dimuat atau diperbarui
     useEffect(() => {
@@ -301,18 +422,90 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                         <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xs sm:p-7">
                             <div className="space-y-6">
                                 {/* BANNER VALIDASI LOKASI */}
-                                <div className="flex flex-col items-center justify-center rounded-2xl bg-[#EEF6F7] px-6 py-9 text-center">
-                                    <div className="flex size-10 items-center justify-center rounded-full bg-white text-[#1E4479] shadow-2xs">
-                                        <MapPin className="size-5" />
-                                    </div>
-                                    <p className="mt-3 text-sm font-bold text-slate-900">
-                                        Lokasi Anda tervalidasi
-                                    </p>
-                                    <p className="mt-1 text-xs text-slate-500">
-                                        Berada di area lokasi{' '}
-                                        {activeApplication.businessName}
-                                    </p>
-                                </div>
+                                {(() => {
+                                    const distanceText =
+                                        distanceMeters !== null
+                                            ? formatDistanceLabel(
+                                                  distanceMeters,
+                                              )
+                                            : null;
+
+                                    if (!hasTaskCoordinates) {
+                                        return (
+                                            <div className="flex flex-col items-center justify-center rounded-2xl bg-[#EEF6F7] px-6 py-8 text-center">
+                                                <div className="flex size-10 items-center justify-center rounded-full bg-white text-[#1E4479] shadow-2xs">
+                                                    <MapPin className="size-5" />
+                                                </div>
+                                                <p className="mt-3 text-sm font-bold text-slate-900">
+                                                    Lokasi Anda
+                                                </p>
+                                                <p className="mt-1 text-xs text-slate-600">
+                                                    Lokasi GPS tercatat ·{' '}
+                                                    {
+                                                        activeApplication.businessName
+                                                    }
+                                                </p>
+                                            </div>
+                                        );
+                                    }
+
+                                    if (
+                                        gpsState === 'granted' &&
+                                        distanceText
+                                    ) {
+                                        return (
+                                            <div
+                                                className={`flex flex-col items-center justify-center rounded-2xl px-6 py-8 text-center ${
+                                                    isWithinRadius
+                                                        ? 'bg-emerald-50 text-emerald-900'
+                                                        : 'bg-amber-50 text-amber-900'
+                                                }`}
+                                            >
+                                                <div
+                                                    className={`flex size-10 items-center justify-center rounded-full bg-white shadow-2xs ${
+                                                        isWithinRadius
+                                                            ? 'text-emerald-600'
+                                                            : 'text-amber-600'
+                                                    }`}
+                                                >
+                                                    <MapPin className="size-5" />
+                                                </div>
+                                                <p className="mt-3 text-sm font-bold">
+                                                    Lokasi Anda
+                                                </p>
+                                                <p className="mt-1 text-xs">
+                                                    {isWithinRadius
+                                                        ? `${distanceText} dari lokasi UMKM ${activeApplication.businessName} • Dalam area kerja`
+                                                        : `Anda berada ${distanceText} dari lokasi UMKM ${activeApplication.businessName} • Mendekat ke lokasi kerja untuk Check-in`}
+                                                </p>
+                                            </div>
+                                        );
+                                    }
+
+                                    return (
+                                        <div className="flex flex-col items-center justify-center rounded-2xl bg-slate-100 px-6 py-8 text-center">
+                                            <div className="flex size-10 items-center justify-center rounded-full bg-white text-[#1E4479] shadow-2xs">
+                                                <LocateFixed className="size-5" />
+                                            </div>
+                                            <p className="mt-3 text-sm font-bold text-slate-900">
+                                                Lokasi Anda
+                                            </p>
+                                            <p className="mt-1 text-xs text-slate-600">
+                                                {gpsState === 'locating'
+                                                    ? 'Mendeteksi lokasi GPS browser Anda...'
+                                                    : 'Izin lokasi GPS belum aktif. Aktifkan untuk validasi radius kerja.'}
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={requestBrowserLocation}
+                                                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#1E4479] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#163561]"
+                                            >
+                                                <LocateFixed className="size-3.5" />
+                                                <span>Aktifkan Lokasi GPS</span>
+                                            </button>
+                                        </div>
+                                    );
+                                })()}
 
                                 {/* DETAIL TUGAS */}
                                 <div className="flex items-start gap-4 border-b border-slate-100 pb-6">
@@ -427,10 +620,13 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                     disabled={
                                         Boolean(
                                             activeApplication.checkedOutAt,
-                                        ) || attendanceProcessing
+                                        ) ||
+                                        attendanceProcessing ||
+                                        !canCheckInByLocation
                                     }
                                     className={`mt-6 w-full rounded-xl px-5 py-3.5 text-sm font-bold text-white transition ${
-                                        activeApplication.checkedOutAt
+                                        activeApplication.checkedOutAt ||
+                                        !canCheckInByLocation
                                             ? 'cursor-not-allowed bg-slate-300 text-slate-600'
                                             : 'bg-[#1E4479] hover:bg-[#163561]'
                                     }`}
@@ -552,6 +748,67 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
 
                             {/* KONFIRMASI & SUBMIT */}
                             <div className="mt-6 space-y-4">
+                                {(() => {
+                                    if (
+                                        !activeApplication.endsAtIso ||
+                                        isSubmitted
+                                    ) {
+                                        return null;
+                                    }
+                                    const endsAtMs = Date.parse(
+                                        activeApplication.endsAtIso,
+                                    );
+                                    const nowMs = Date.now();
+                                    if (
+                                        Number.isNaN(endsAtMs) ||
+                                        nowMs <= endsAtMs
+                                    ) {
+                                        return null;
+                                    }
+                                    const lateMinutes = Math.max(
+                                        1,
+                                        Math.ceil((nowMs - endsAtMs) / 60000),
+                                    );
+                                    const lateHoursCeil = Math.ceil(
+                                        lateMinutes / 60,
+                                    );
+                                    const penaltyPercent = Math.min(
+                                        50,
+                                        5 + (lateHoursCeil - 1) * 2,
+                                    );
+                                    const hrs = Math.floor(lateMinutes / 60);
+                                    const mins = lateMinutes % 60;
+                                    const durationText =
+                                        hrs > 0
+                                            ? mins > 0
+                                                ? `${hrs} jam ${mins} menit`
+                                                : `${hrs} jam`
+                                            : `${mins} menit`;
+
+                                    return (
+                                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+                                            <p className="font-bold">
+                                                Peringatan Keterlambatan (
+                                                {durationText})
+                                            </p>
+                                            <p className="mt-1 text-amber-800">
+                                                Batas waktu selesai tugas (
+                                                {activeApplication.endsAtLabel ??
+                                                    '-'}
+                                                ) telah terlewati. Pengiriman
+                                                bukti kerja saat ini akan
+                                                dikenakan estimasi potongan upah
+                                                sebesar{' '}
+                                                <strong>
+                                                    {penaltyPercent}%
+                                                </strong>{' '}
+                                                (5% jam pertama + 2% setiap jam
+                                                berikutnya).
+                                            </p>
+                                        </div>
+                                    );
+                                })()}
+
                                 <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
                                     <input
                                         type="checkbox"

@@ -1,5 +1,13 @@
 import { useForm } from '@inertiajs/react';
-import { AlertTriangle, FileUp, Landmark, ShieldCheck, X } from 'lucide-react';
+import {
+    AlertTriangle,
+    Clock3,
+    FileUp,
+    Landmark,
+    ShieldCheck,
+    Star,
+    X,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 
@@ -9,10 +17,16 @@ type EscrowTransferModalProps = {
     submitUrl: string;
     taskTitle: string;
     workerName: string;
+    baseWage?: number;
+    lateMinutes?: number;
+    latePenaltyPercent?: number;
+    latePenaltyAmount?: number;
+    lateDurationLabel?: string;
     amount: number;
     adminFee: number;
     totalPaidByEmployer: number;
     validationNote?: string | null;
+    requireRating?: boolean;
 };
 
 function formatRupiah(value: number): string {
@@ -29,14 +43,26 @@ export default function EscrowTransferModal({
     submitUrl,
     taskTitle,
     workerName,
+    baseWage,
+    lateMinutes = 0,
+    latePenaltyPercent = 0,
+    latePenaltyAmount = 0,
+    lateDurationLabel,
     amount,
     adminFee,
     totalPaidByEmployer,
     validationNote,
+    requireRating = false,
 }: EscrowTransferModalProps) {
     const { data, setData, post, processing, errors, reset, clearErrors } =
-        useForm<{ transfer_proof: File | null }>({
+        useForm<{
+            transfer_proof: File | null;
+            rating: number;
+            review_comment: string;
+        }>({
             transfer_proof: null,
+            rating: 5,
+            review_comment: '',
         });
 
     if (!open) return null;
@@ -105,6 +131,41 @@ export default function EscrowTransferModal({
 
                     {/* RINCIAN BIAYA */}
                     <div className="space-y-2 rounded-xl border border-[#DFE6ED] bg-[#F7F9FB] p-4 text-xs">
+                        <div className="flex items-center justify-between pb-1">
+                            <span className="flex items-center gap-1.5 font-semibold text-[#607087]">
+                                <Clock3 className="size-3.5" />
+                                Status Ketepatan Waktu
+                            </span>
+                            {lateMinutes > 0 ? (
+                                <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                                    Terlambat{' '}
+                                    {lateDurationLabel ??
+                                        `${lateMinutes} menit`}{' '}
+                                    (-{latePenaltyPercent}%)
+                                </span>
+                            ) : (
+                                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                                    Tepat Waktu (0% Potongan)
+                                </span>
+                            )}
+                        </div>
+                        <div className="flex items-center justify-between text-[#607087]">
+                            <span>Upah Awal</span>
+                            <span className="font-semibold text-[#17233A]">
+                                {formatRupiah(baseWage ?? amount)}
+                            </span>
+                        </div>
+                        {latePenaltyAmount > 0 && (
+                            <div className="flex items-center justify-between text-rose-600">
+                                <span>
+                                    Potongan Keterlambatan ({latePenaltyPercent}
+                                    %)
+                                </span>
+                                <span className="font-bold">
+                                    -{formatRupiah(latePenaltyAmount)}
+                                </span>
+                            </div>
+                        )}
                         <div className="flex items-center justify-between text-[#607087]">
                             <span>Upah Bersih Pekerja</span>
                             <span className="font-semibold text-[#17233A]">
@@ -122,6 +183,62 @@ export default function EscrowTransferModal({
                             <span>{formatRupiah(totalPaidByEmployer)}</span>
                         </div>
                     </div>
+
+                    {/* RATING & ULASAN PEKERJA */}
+                    {requireRating && (
+                        <div className="space-y-2.5 rounded-xl border border-amber-200/80 bg-amber-50/40 p-4 text-xs">
+                            <div className="flex items-center justify-between">
+                                <label className="font-bold text-[#17233A]">
+                                    Beri Rating Kinerja Pekerja{' '}
+                                    <span className="text-rose-500">*</span>
+                                </label>
+                                <span className="font-bold text-amber-600">
+                                    {data.rating}/5 Bintang
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                    <button
+                                        key={star}
+                                        type="button"
+                                        onClick={() => setData('rating', star)}
+                                        className="cursor-pointer rounded-lg p-1 transition hover:scale-110"
+                                        aria-label={`Beri ${star} bintang`}
+                                    >
+                                        <Star
+                                            className={`size-6 ${
+                                                star <= data.rating
+                                                    ? 'fill-amber-400 text-amber-400'
+                                                    : 'text-slate-300'
+                                            }`}
+                                        />
+                                    </button>
+                                ))}
+                            </div>
+                            {errors.rating && (
+                                <p className="text-[11px] font-medium text-rose-600">
+                                    {errors.rating}
+                                </p>
+                            )}
+                            <div>
+                                <label className="mb-1 block font-semibold text-[#17233A]">
+                                    Ulasan Singkat (Opsional)
+                                </label>
+                                <textarea
+                                    rows={2}
+                                    value={data.review_comment}
+                                    onChange={(e) =>
+                                        setData(
+                                            'review_comment',
+                                            e.target.value,
+                                        )
+                                    }
+                                    placeholder="Contoh: Pekerjaan rapi, komunikatif, dan sesuai arahan."
+                                    className="w-full rounded-xl border border-[#DFE6ED] bg-white px-3 py-2 text-xs text-[#17233A] focus:border-[#173765] focus:outline-none"
+                                />
+                            </div>
+                        </div>
+                    )}
 
                     {/* REKENING TUJUAN ADMIN */}
                     <div className="rounded-xl border border-[#D8F1F6] bg-[#F0F8FB] p-4 text-xs">

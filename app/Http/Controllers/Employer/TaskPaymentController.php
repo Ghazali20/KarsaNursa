@@ -9,6 +9,7 @@ use App\Models\ActivityLog;
 use App\Models\TaskApplication;
 use App\Models\TaskPayment;
 use App\Notifications\PlatformNotification;
+use App\Services\LatePenaltyCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -195,6 +196,10 @@ class TaskPaymentController extends Controller
                 'date' => $date ? $date->translatedFormat('d M Y') : '-',
                 'shortDate' => $date ? $date->translatedFormat('d M') : '-',
                 'hours' => $hours,
+                'baseWage' => (int) ($payment->base_wage > 0 ? $payment->base_wage : $amount),
+                'lateMinutes' => (int) $payment->late_minutes,
+                'latePenaltyPercent' => (int) $payment->late_penalty_percent,
+                'latePenaltyAmount' => (int) $payment->late_penalty_amount,
                 'wage' => $amount,
                 'adminFee' => $adminFee,
                 'totalPaidByEmployer' => $totalPaidByEmployer,
@@ -332,12 +337,20 @@ class TaskPaymentController extends Controller
                 ]);
             }
 
-            $amount = (int) $payment->amount;
-            $adminFee = TaskPaymentStatus::calculateAdminFee($amount);
+            $penalty = LatePenaltyCalculator::calculate(
+                (int) ($lockedApplication->task->wage_amount ?? $payment->amount),
+                $lockedApplication->task->ends_at,
+                $lockedApplication->proof_submitted_at,
+            );
 
             $payment->update([
-                'admin_fee' => $adminFee,
-                'total_paid_by_employer' => $amount + $adminFee,
+                'base_wage' => $penalty['base_wage'],
+                'late_minutes' => $penalty['late_minutes'],
+                'late_penalty_percent' => $penalty['late_penalty_percent'],
+                'late_penalty_amount' => $penalty['late_penalty_amount'],
+                'amount' => $penalty['net_wage'],
+                'admin_fee' => $penalty['admin_fee'],
+                'total_paid_by_employer' => $penalty['total_paid_by_employer'],
                 'employer_transfer_proof_path' => $proofPath,
                 'status' => TaskPaymentStatus::PendingAdminValidation->value,
                 'validation_note' => null,

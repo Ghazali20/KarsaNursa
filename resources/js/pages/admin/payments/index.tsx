@@ -27,6 +27,10 @@ type AdminPaymentItem = {
     bankName: string | null;
     accountNumber: string | null;
     accountHolderName: string | null;
+    baseWage?: number;
+    lateMinutes?: number;
+    latePenaltyPercent?: number;
+    latePenaltyAmount?: number;
     amount: number;
     adminFee: number;
     totalPaidByEmployer: number;
@@ -391,6 +395,21 @@ export default function AdminPaymentsIndex({ stats, payments }: Props) {
                                                 <span className="font-bold text-[#17233A]">
                                                     {formatRupiah(item.amount)}
                                                 </span>
+                                                {(item.latePenaltyAmount ?? 0) >
+                                                    0 && (
+                                                    <span className="mt-0.5 block text-[10px] font-semibold text-rose-600">
+                                                        Potongan telat{' '}
+                                                        {
+                                                            item.latePenaltyPercent
+                                                        }
+                                                        % (-
+                                                        {formatRupiah(
+                                                            item.latePenaltyAmount ??
+                                                                0,
+                                                        )}
+                                                        )
+                                                    </span>
+                                                )}
                                             </div>
                                             <div>
                                                 <span className="block text-[10px] text-slate-400 uppercase">

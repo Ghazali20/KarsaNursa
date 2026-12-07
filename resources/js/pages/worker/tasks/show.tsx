@@ -9,6 +9,7 @@ import {
     FileText,
     MapPin,
     ShieldCheck,
+    Star,
     Users,
     WalletCards,
     X,
@@ -24,6 +25,8 @@ type Task = {
     requirements: string | null;
     locationAddress: string | null;
     businessName: string;
+    businessRatingAvg?: number;
+    businessRatingCount?: number;
     workerQuota: number | null;
     wageAmount: number;
     applicationDeadline: string | null;
@@ -150,10 +153,19 @@ export default function WorkerTaskShow({
                                         <p className="text-sm font-semibold text-[#172c4b]">
                                             {task.businessName}
                                         </p>
-                                        <p className="mt-0.5 flex items-center gap-1 text-xs text-[#21477f]">
-                                            <ShieldCheck className="size-3.5" />
-                                            UMKM Terverifikasi
-                                        </p>
+                                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#21477f]">
+                                            <span className="flex items-center gap-1">
+                                                <ShieldCheck className="size-3.5" />
+                                                UMKM Terverifikasi
+                                            </span>
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
+                                                <Star className="size-3 fill-amber-400 text-amber-400" />
+                                                {(task.businessRatingCount ??
+                                                    0) > 0
+                                                    ? `${(task.businessRatingAvg ?? 0).toFixed(1)} (${task.businessRatingCount} ulasan)`
+                                                    : 'Belum ada ulasan'}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
 

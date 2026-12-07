@@ -8,8 +8,11 @@ use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\TaskApplication;
 use App\Models\TaskPayment;
+use App\Models\TaskReview;
 use App\Notifications\PlatformNotification;
 use App\Notifications\TaskApplicationRejected;
+use App\Services\LatePenaltyCalculator;
+use App\Services\RatingService;
 use BackedEnum;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +53,7 @@ class TaskApplicationController extends Controller
         );
 
         $applications = $task->applications()
-            ->with(['worker:id,name,email,phone,verification_status', 'worker.workerProfile', 'payment'])
+            ->with(['worker:id,name,email,phone,verification_status', 'worker.workerProfile', 'payment', 'reviews'])
             ->latest('id')
             ->get()
             ->map(function (TaskApplication $application) use ($hasReviewNotes, $task): array {
@@ -59,7 +62,7 @@ class TaskApplicationController extends Controller
                 $completed = TaskApplication::query()
                     ->where('worker_id', $application->worker_id)
                     ->where('status', 'accepted')
-                    ->whereHas('payment', fn ($q) => $q->where('status', TaskPaymentStatus::Paid->value))
+                    ->whereHas('payment', fn ($q) => $q->whereIn('status', TaskPaymentStatus::settledValues()))
                     ->count();
 
                 $rawSkills = $profile?->skills;
@@ -76,7 +79,10 @@ class TaskApplicationController extends Controller
                     'workerEmail' => $worker->email ?? '-',
                     'workerPhone' => $worker->phone ?? '-',
                     'isVerified' => $worker->verification_status === 'approved',
-                    'rating' => $completed > 0 ? '4.9' : '5.0',
+                    'rating' => ($profile->rating_count ?? 0) > 0
+                        ? number_format((float) $profile->rating_avg, 1)
+                        : '0.0',
+                    'ratingCount' => (int) ($profile->rating_count ?? 0),
                     'completedTasks' => $completed,
                     'skills' => $skills,
                     'appliedAt' => $application->created_at?->format('d/m/Y H:i'),
@@ -96,23 +102,70 @@ class TaskApplicationController extends Controller
                         : null,
                     'activityNotes' => $application->activity_notes,
                     'proofSubmittedAt' => $application->proof_submitted_at?->format('d/m/Y H:i'),
+                    'employerRatedAt' => $application->employer_rated_at?->format('d/m/Y H:i'),
+                    'employerReview' => (function () use ($application): ?array {
+                        $review = $application->reviews->firstWhere('reviewer_role', 'employer');
+                        if (! $review instanceof TaskReview) {
+                            return null;
+                        }
+
+                        return [
+                            'rating' => (int) $review->rating,
+                            'comment' => $review->comment,
+                        ];
+                    })(),
                     'payment' => (function () use ($application, $task): array {
                         $payment = $application->payment;
-                        $amount = $payment !== null
-                            ? (int) $payment->amount
-                            : (int) ($task->wage_amount ?? 0);
-                        $adminFee = $payment !== null && $payment->admin_fee > 0
-                            ? (int) $payment->admin_fee
-                            : TaskPaymentStatus::calculateAdminFee($amount);
-                        $totalPaid = $payment !== null && $payment->total_paid_by_employer > 0
-                            ? (int) $payment->total_paid_by_employer
-                            : $amount + $adminFee;
                         $status = $payment->status ?? TaskPaymentStatus::PendingEmployerTransfer->value;
+                        $baseWage = (int) ($task->wage_amount ?? $payment->base_wage ?? $payment->amount ?? 0);
+
+                        $useLivePenalty = $payment === null || in_array($status, [
+                            TaskPaymentStatus::Pending->value,
+                            TaskPaymentStatus::PendingEmployerTransfer->value,
+                            TaskPaymentStatus::Rejected->value,
+                        ], true);
+
+                        if ($useLivePenalty) {
+                            $calc = LatePenaltyCalculator::calculate(
+                                $baseWage,
+                                $task->ends_at,
+                                $application->proof_submitted_at,
+                            );
+                            $amount = $calc['net_wage'];
+                            $adminFee = $calc['admin_fee'];
+                            $totalPaid = $calc['total_paid_by_employer'];
+                            $lateMinutes = $calc['late_minutes'];
+                            $latePenaltyPercent = $calc['late_penalty_percent'];
+                            $latePenaltyAmount = $calc['late_penalty_amount'];
+                            $isLate = $calc['is_late'];
+                            $lateDurationLabel = $calc['late_duration_label'];
+                        } else {
+                            $storedBase = (int) ($payment->base_wage > 0 ? $payment->base_wage : $payment->amount);
+                            $amount = (int) $payment->amount;
+                            $adminFee = $payment->admin_fee > 0
+                                ? (int) $payment->admin_fee
+                                : TaskPaymentStatus::calculateAdminFee($amount);
+                            $totalPaid = $payment->total_paid_by_employer > 0
+                                ? (int) $payment->total_paid_by_employer
+                                : $amount + $adminFee;
+                            $baseWage = $storedBase;
+                            $lateMinutes = (int) $payment->late_minutes;
+                            $latePenaltyPercent = (int) $payment->late_penalty_percent;
+                            $latePenaltyAmount = (int) $payment->late_penalty_amount;
+                            $isLate = $lateMinutes > 0;
+                            $lateDurationLabel = LatePenaltyCalculator::formatLateDuration($lateMinutes);
+                        }
 
                         return [
                             'id' => $payment?->id,
                             'status' => $status,
                             'statusLabel' => TaskPaymentStatus::tryFrom($status)?->label() ?? $status,
+                            'baseWage' => $baseWage,
+                            'lateMinutes' => $lateMinutes,
+                            'latePenaltyPercent' => $latePenaltyPercent,
+                            'latePenaltyAmount' => $latePenaltyAmount,
+                            'isLate' => $isLate,
+                            'lateDurationLabel' => $lateDurationLabel,
                             'amount' => $amount,
                             'adminFee' => $adminFee,
                             'totalPaidByEmployer' => $totalPaid,
@@ -370,6 +423,10 @@ class TaskApplicationController extends Controller
                 $adminFee = TaskPaymentStatus::calculateAdminFee($wageAmount);
 
                 $lockedApplication->payment()->create([
+                    'base_wage' => $wageAmount,
+                    'late_minutes' => 0,
+                    'late_penalty_percent' => 0,
+                    'late_penalty_amount' => 0,
                     'amount' => $wageAmount,
                     'admin_fee' => $adminFee,
                     'total_paid_by_employer' => $wageAmount + $adminFee,
@@ -523,11 +580,16 @@ class TaskApplicationController extends Controller
 
         $validated = $request->validate([
             'transfer_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'review_comment' => ['nullable', 'string', 'max:1000'],
             'review_notes' => ['nullable', 'string', 'max:1000'],
         ], [
             'transfer_proof.required' => 'Bukti transfer ke rekening Admin wajib diunggah.',
             'transfer_proof.mimes' => 'Format bukti transfer harus JPG, PNG, atau PDF.',
             'transfer_proof.max' => 'Ukuran file bukti maksimal 5 MB.',
+            'rating.required' => 'Rating bintang untuk pekerja wajib dipilih.',
+            'rating.min' => 'Rating minimal 1 bintang.',
+            'rating.max' => 'Rating maksimal 5 bintang.',
         ]);
 
         $storedProofPath = $validated['transfer_proof']->store('payment-proofs/employer', 'public');
@@ -535,7 +597,7 @@ class TaskApplicationController extends Controller
 
         $savedPayment = null;
 
-        DB::transaction(function () use ($application, $task, $request, $proofPath, &$savedPayment): void {
+        DB::transaction(function () use ($application, $task, $request, $proofPath, $validated, &$savedPayment): void {
             $lockedApp = TaskApplication::query()
                 ->lockForUpdate()
                 ->findOrFail($application->id);
@@ -546,9 +608,11 @@ class TaskApplicationController extends Controller
                 'Upah hanya dapat disetujui untuk pelamar yang telah diterima.'
             );
 
-            $wageAmount = (int) $task->wage_amount;
-            $adminFee = TaskPaymentStatus::calculateAdminFee($wageAmount);
-            $totalTransfer = $wageAmount + $adminFee;
+            $penalty = LatePenaltyCalculator::calculate(
+                (int) $task->wage_amount,
+                $task->ends_at,
+                $lockedApp->proof_submitted_at,
+            );
 
             $payment = TaskPayment::query()
                 ->where('task_application_id', $lockedApp->id)
@@ -558,9 +622,13 @@ class TaskApplicationController extends Controller
             if ($payment === null) {
                 $payment = TaskPayment::query()->create([
                     'task_application_id' => $lockedApp->id,
-                    'amount' => $wageAmount,
-                    'admin_fee' => $adminFee,
-                    'total_paid_by_employer' => $totalTransfer,
+                    'base_wage' => $penalty['base_wage'],
+                    'late_minutes' => $penalty['late_minutes'],
+                    'late_penalty_percent' => $penalty['late_penalty_percent'],
+                    'late_penalty_amount' => $penalty['late_penalty_amount'],
+                    'amount' => $penalty['net_wage'],
+                    'admin_fee' => $penalty['admin_fee'],
+                    'total_paid_by_employer' => $penalty['total_paid_by_employer'],
                     'employer_transfer_proof_path' => $proofPath,
                     'status' => TaskPaymentStatus::PendingAdminValidation->value,
                     'validation_note' => null,
@@ -573,9 +641,13 @@ class TaskApplicationController extends Controller
                 }
 
                 $payment->update([
-                    'amount' => $wageAmount,
-                    'admin_fee' => $adminFee,
-                    'total_paid_by_employer' => $totalTransfer,
+                    'base_wage' => $penalty['base_wage'],
+                    'late_minutes' => $penalty['late_minutes'],
+                    'late_penalty_percent' => $penalty['late_penalty_percent'],
+                    'late_penalty_amount' => $penalty['late_penalty_amount'],
+                    'amount' => $penalty['net_wage'],
+                    'admin_fee' => $penalty['admin_fee'],
+                    'total_paid_by_employer' => $penalty['total_paid_by_employer'],
                     'employer_transfer_proof_path' => $proofPath,
                     'status' => TaskPaymentStatus::PendingAdminValidation->value,
                     'validation_note' => null,
@@ -583,6 +655,33 @@ class TaskApplicationController extends Controller
             }
 
             $savedPayment = $payment;
+
+            // Simpan rating & ulasan dari UMKM untuk pekerja (1x per lamaran)
+            $alreadyReviewed = $lockedApp->employer_rated_at !== null
+                || TaskReview::query()
+                    ->where('task_application_id', $lockedApp->id)
+                    ->where('reviewer_role', 'employer')
+                    ->exists();
+
+            if (! $alreadyReviewed) {
+                $commentText = trim((string) ($validated['review_comment'] ?? $validated['review_notes'] ?? ''));
+
+                TaskReview::query()->create([
+                    'task_application_id' => $lockedApp->id,
+                    'task_id' => $task->id,
+                    'reviewer_id' => $request->user()->id,
+                    'reviewee_id' => $lockedApp->worker_id,
+                    'reviewer_role' => 'employer',
+                    'rating' => (int) $validated['rating'],
+                    'comment' => $commentText !== '' ? $commentText : null,
+                ]);
+
+                $lockedApp->update([
+                    'employer_rated_at' => now(),
+                ]);
+
+                RatingService::recalculateForUser((int) $lockedApp->worker_id, 'employer');
+            }
 
             // Catatan atau apresiasi opsional jika diisi
             if ($request->filled('review_notes') && Schema::hasColumn('task_applications', 'review_notes')) {

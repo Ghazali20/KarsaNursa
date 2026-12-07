@@ -179,6 +179,12 @@ Route::middleware(['auth'])->group(function () {
                 [WorkerTaskApplicationController::class, 'submitProof']
             )->name('worker.applications.submit-proof');
 
+            // Beri rating dan ulasan untuk UMKM setelah tugas selesai.
+            Route::post(
+                '/worker/applications/{application}/review',
+                [WorkerTaskApplicationController::class, 'storeReview']
+            )->name('worker.applications.review.store');
+
             // Ajukan laporan sengketa dari sisi Worker.
             Route::post(
                 '/worker/applications/{application}/disputes',

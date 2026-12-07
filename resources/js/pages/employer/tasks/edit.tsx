@@ -8,6 +8,7 @@ import {
     MapPin,
     WalletCards,
 } from 'lucide-react';
+import LocationPinPicker from '@/components/location-pin-picker';
 
 type TaskForm = {
     title: string;
@@ -303,59 +304,14 @@ export default function EditTask({ task }: EditTaskProps) {
                                     />
                                 </div>
 
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <label
-                                            htmlFor="latitude"
-                                            className={labelClass}
-                                        >
-                                            Latitude
-                                        </label>
-                                        <input
-                                            id="latitude"
-                                            type="number"
-                                            step="any"
-                                            value={form.latitude}
-                                            onChange={(e) =>
-                                                updateField(
-                                                    'latitude',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className={inputClass}
-                                            placeholder="-7.545"
-                                        />
-                                        <ErrorMessage
-                                            message={errors.latitude}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label
-                                            htmlFor="longitude"
-                                            className={labelClass}
-                                        >
-                                            Longitude
-                                        </label>
-                                        <input
-                                            id="longitude"
-                                            type="number"
-                                            step="any"
-                                            value={form.longitude}
-                                            onChange={(e) =>
-                                                updateField(
-                                                    'longitude',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className={inputClass}
-                                            placeholder="112.230"
-                                        />
-                                        <ErrorMessage
-                                            message={errors.longitude}
-                                        />
-                                    </div>
-                                </div>
+                                <LocationPinPicker
+                                    latitude={form.latitude}
+                                    longitude={form.longitude}
+                                    onChange={(lat, lng) => {
+                                        updateField('latitude', lat);
+                                        updateField('longitude', lng);
+                                    }}
+                                />
 
                                 <div>
                                     <label

@@ -55,6 +55,7 @@ export type ApplicationItem = {
     isVerified?: boolean;
     verificationStatus?: string;
     rating?: string;
+    ratingCount?: number;
     completedTasks?: number;
     skills?: string[];
     workerAddress?: string;
@@ -604,7 +605,12 @@ export default function EmployerApplicationsIndex({
                                     const isProcessingThis =
                                         processingId === application.id;
 
-                                    const rating = application.rating || '4.9';
+                                    const ratingCount =
+                                        application.ratingCount ?? 0;
+                                    const rating =
+                                        ratingCount > 0
+                                            ? (application.rating ?? '0.0')
+                                            : '0.0';
                                     const completed =
                                         application.completedTasks ?? 0;
                                     const skills =
@@ -656,7 +662,9 @@ export default function EmployerApplicationsIndex({
                                                     <div className="flex items-center gap-2 text-xs text-[#607087]">
                                                         <span className="flex items-center gap-1 font-bold text-[#17233A]">
                                                             <Star className="size-3.5 fill-[#D98A48] text-[#D98A48]" />
-                                                            {rating}
+                                                            {ratingCount > 0
+                                                                ? `${rating} (${ratingCount})`
+                                                                : 'Belum ada ulasan'}
                                                         </span>
                                                         <span className="text-[#DFE6ED]">
                                                             •
@@ -884,7 +892,9 @@ export default function EmployerApplicationsIndex({
                                 </span>
                                 <span className="flex items-center gap-1 font-bold text-[#17233A]">
                                     <Star className="size-3.5 fill-[#D98A48] text-[#D98A48]" />
-                                    {profileTarget.rating || '4.9'}
+                                    {(profileTarget.ratingCount ?? 0) > 0
+                                        ? `${profileTarget.rating ?? '0.0'} (${profileTarget.ratingCount} ulasan)`
+                                        : 'Belum ada ulasan'}
                                 </span>
                             </div>
 

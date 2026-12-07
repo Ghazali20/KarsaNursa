@@ -104,12 +104,18 @@ class DashboardController extends Controller
             )
             ->sum('amount');
 
+        $worker->loadMissing('workerProfile');
+        $ratingScore = (float) ($worker->workerProfile->rating_avg ?? 0);
+        $ratingCount = (int) ($worker->workerProfile->rating_count ?? 0);
+
         return Inertia::render('worker/dashboard', [
             'recommendedTasks' => $recommendedTasks,
             'pendingApplications' => $pendingApplications,
             'activeAssignments' => $activeAssignments,
             'pendingWages' => (int) $pendingWages,
             'monthlyWages' => (int) $monthlyWages,
+            'ratingScore' => $ratingScore,
+            'ratingCount' => $ratingCount,
         ]);
     }
 }

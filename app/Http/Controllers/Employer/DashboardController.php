@@ -293,6 +293,10 @@ class DashboardController extends Controller
                     ->whereHas('payment', fn ($q) => $q->whereIn('status', TaskPaymentStatus::settledValues()))
                     ->count();
 
+                $profile = $worker?->workerProfile;
+                $ratingCount = (int) ($profile->rating_count ?? 0);
+                $ratingAvg = (float) ($profile->rating_avg ?? 0);
+
                 return [
                     'id' => $application->id,
                     'taskId' => $application->task_id,
@@ -301,8 +305,8 @@ class DashboardController extends Controller
                     'email' => $worker->email ?? '-',
                     'initials' => $this->getInitials($worker->name ?? 'PK'),
                     'verified' => $worker->verification_status === 'approved',
-                    'rating' => '4.9',
-                    'reviewsCount' => max(1, $completedTasks),
+                    'rating' => $ratingCount > 0 ? number_format($ratingAvg, 1) : '0.0',
+                    'reviewsCount' => $ratingCount,
                     'completedTasks' => $completedTasks,
                     'appliedAt' => $application->created_at?->diffForHumans() ?? 'Baru saja',
                 ];

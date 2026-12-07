@@ -40,11 +40,11 @@ class ApplicationInboxController extends Controller
 
         $workerIds = $applications->pluck('worker_id')->unique()->filter();
 
-        // Hitung riwayat tugas selesai pekerja di platform
+        // Hitung riwayat tugas selesai pekerja di platform (status paid atau disbursed)
         $completedCounts = TaskApplication::query()
             ->whereIn('worker_id', $workerIds)
             ->where('status', 'accepted')
-            ->whereHas('payment', fn ($q) => $q->where('status', TaskPaymentStatus::Paid->value))
+            ->whereHas('payment', fn ($q) => $q->whereIn('status', TaskPaymentStatus::settledValues()))
             ->groupBy('worker_id')
             ->selectRaw('worker_id, count(*) as count')
             ->pluck('count', 'worker_id');
@@ -75,36 +75,52 @@ class ApplicationInboxController extends Controller
         ];
 
         $applicationList = $applications
-            ->map(fn (TaskApplication $application): array => [
-                'id' => $application->id,
-                'taskId' => $application->task->id,
-                'taskTitle' => $application->task->title,
-                'taskStatus' => $application->task->status,
-                'taskQuota' => (int) $application->task->worker_quota,
-                'taskAcceptedCount' => (int) ($acceptedByTask[$application->task_id] ?? 0),
-                'workerName' => $application->worker->name,
-                'workerEmail' => $application->worker->email,
-                'status' => $application->status,
-                'appliedAt' => $application->created_at
-                    ?->format('d/m/Y H:i'),
-                'applicantNote' => $application->applicant_note ?? $application->message ?? null,
-                'qualificationDocumentUrl' => $application->qualification_document_path
-                    ? Storage::url($application->qualification_document_path)
-                    : null,
-                'reviewedAt' => $application->reviewed_at
-                    ?->format('d/m/Y H:i'),
-                'reviewNotes' => $application->review_notes,
-                'wageAmount' => $application->payment->amount
-                    ?? (int) $application->task->wage_amount,
-                'paymentStatus' => $application->payment?->status,
-                'paymentStatusLabel' => $application->payment === null
-                    ? null
-                    : TaskPaymentStatus::tryFrom(
-                        $application->payment->status
-                    )?->label(),
-                'paidAt' => $application->payment?->paid_at
-                    ?->format('d/m/Y H:i'),
-            ])
+            ->map(function (TaskApplication $application) use ($acceptedByTask, $completedCounts): array {
+                $worker = $application->worker;
+                $profile = $worker->workerProfile;
+                $ratingCount = (int) ($profile->rating_count ?? 0);
+                $ratingAvg = (float) ($profile->rating_avg ?? 0);
+
+                return [
+                    'id' => $application->id,
+                    'taskId' => $application->task->id,
+                    'taskTitle' => $application->task->title,
+                    'taskStatus' => $application->task->status,
+                    'taskQuota' => (int) $application->task->worker_quota,
+                    'taskAcceptedCount' => (int) ($acceptedByTask[$application->task_id] ?? 0),
+                    'workerId' => $worker->id,
+                    'workerName' => $worker->name,
+                    'workerEmail' => $worker->email,
+                    'workerPhone' => $worker->phone ?? '-',
+                    'isVerified' => $worker->verification_status === 'approved',
+                    'rating' => $ratingCount > 0 ? number_format($ratingAvg, 1) : '0.0',
+                    'ratingCount' => $ratingCount,
+                    'completedTasks' => (int) ($completedCounts[$application->worker_id] ?? 0),
+                    'skills' => is_array($profile?->skills) && count($profile->skills) > 0
+                        ? $profile->skills
+                        : ['Ketelitian', 'Operasional', 'Kerja Tim'],
+                    'status' => $application->status,
+                    'appliedAt' => $application->created_at
+                        ?->format('d/m/Y H:i'),
+                    'applicantNote' => $application->applicant_note ?? $application->message ?? null,
+                    'qualificationDocumentUrl' => $application->qualification_document_path
+                        ? Storage::url($application->qualification_document_path)
+                        : null,
+                    'reviewedAt' => $application->reviewed_at
+                        ?->format('d/m/Y H:i'),
+                    'reviewNotes' => $application->review_notes,
+                    'wageAmount' => $application->payment->amount
+                        ?? (int) $application->task->wage_amount,
+                    'paymentStatus' => $application->payment?->status,
+                    'paymentStatusLabel' => $application->payment === null
+                        ? null
+                        : TaskPaymentStatus::tryFrom(
+                            $application->payment->status
+                        )?->label(),
+                    'paidAt' => $application->payment?->paid_at
+                        ?->format('d/m/Y H:i'),
+                ];
+            })
             ->values()
             ->all();
 

@@ -226,6 +226,7 @@ class EscrowAndVerificationFlowTest extends TestCase
         $this->actingAs($employer)
             ->post("/employer/tasks/{$task->id}/applications/{$application->id}/approve-work", [
                 'transfer_proof' => $employerProof,
+                'rating' => 5,
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();

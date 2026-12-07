@@ -14,6 +14,10 @@ type EarningRow = {
     businessName: string;
     dateLabel: string;
     hoursLabel: string;
+    baseWage?: number;
+    lateMinutes?: number;
+    latePenaltyPercent?: number;
+    latePenaltyAmount?: number;
     wageAmount: number;
     statusKey: 'approved' | 'processing' | 'pending';
     statusLabel: string;
@@ -289,7 +293,24 @@ export default function WorkerEarningsIndex({
                                                 {row.hoursLabel}
                                             </td>
                                             <td className="px-4 py-4 text-xs font-extrabold text-slate-900">
-                                                {formatRupiah(row.wageAmount)}
+                                                <div>
+                                                    {formatRupiah(
+                                                        row.wageAmount,
+                                                    )}
+                                                </div>
+                                                {(row.latePenaltyAmount ?? 0) >
+                                                    0 && (
+                                                    <div className="mt-0.5 text-[11px] font-medium text-rose-600">
+                                                        Potongan telat{' '}
+                                                        {row.latePenaltyPercent}
+                                                        % (-
+                                                        {formatRupiah(
+                                                            row.latePenaltyAmount ??
+                                                                0,
+                                                        )}
+                                                        )
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="px-4 py-4 text-right">
                                                 <span
