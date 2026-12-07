@@ -1,28 +1,22 @@
-import { Link } from "@inertiajs/react";
-import type { PropsWithChildren } from "react";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { useCurrentUrl } from "@/hooks/use-current-url";
-import { cn, toUrl } from "@/lib/utils";
-import { edit as editAppearance } from "@/routes/appearance";
-import { edit } from "@/routes/profile";
-import { edit as editSecurity } from "@/routes/security";
-import type { NavItem } from "@/types";
+import { Link } from '@inertiajs/react';
+import type { PropsWithChildren } from 'react';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { useCurrentUrl } from '@/hooks/use-current-url';
+import { cn, toUrl } from '@/lib/utils';
+import { edit } from '@/routes/profile';
+import { edit as editSecurity } from '@/routes/security';
+import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
     {
-        title: "Profile",
+        title: 'Profile',
         href: edit(),
         icon: null,
     },
     {
-        title: "Security",
+        title: 'Security',
         href: editSecurity(),
-        icon: null,
-    },
-    {
-        title: "Appearance",
-        href: editAppearance(),
         icon: null,
     },
 ];
@@ -31,50 +25,55 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <div className="px-4 py-6">
-            <div className="mb-8 space-y-0.5">
-                <h2 className="text-xl font-semibold tracking-tight text-white">
+        <div className="px-4 py-6 sm:px-6 lg:px-8">
+            <div className="mb-8 space-y-1">
+                <h2 className="text-xl font-bold tracking-tight text-[#21477F]">
                     Pengaturan Akun
                 </h2>
-                <p className="text-sm text-white/80">
-                    Kelola informasi profil, keamanan kata sandi, dan tampilan
-                    akun KarsaNursa Anda.
+                <p className="text-sm text-[#21477F]/80">
+                    Kelola informasi profil dan keamanan kata sandi akun
+                    KarsaNursa Anda.
                 </p>
             </div>
 
-            <div className="flex flex-col lg:flex-row lg:space-x-12">
+            <div className="flex flex-col lg:flex-row lg:space-x-10">
                 <aside className="w-full max-w-xl lg:w-48">
                     <nav
-                        className="flex flex-col space-y-1 space-x-0"
+                        className="flex flex-col space-y-1.5"
                         aria-label="Settings"
                     >
-                        {sidebarNavItems.map((item, index) => (
-                            <Button
-                                key={`${toUrl(item.href)}-${index}`}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn("w-full justify-start", {
-                                    "bg-muted": isCurrentOrParentUrl(item.href),
-                                })}
-                            >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
+                        {sidebarNavItems.map((item, index) => {
+                            const active = isCurrentOrParentUrl(item.href);
+
+                            return (
+                                <Button
+                                    key={`${toUrl(item.href)}-${index}`}
+                                    size="sm"
+                                    variant="ghost"
+                                    asChild
+                                    className={cn(
+                                        'w-full justify-start rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors',
+                                        active
+                                            ? 'bg-[#21477F] text-white shadow-sm hover:bg-[#1a3966] hover:text-white'
+                                            : 'text-[#21477F] hover:bg-[#21477F]/10 hover:text-[#21477F]',
                                     )}
-                                    {item.title}
-                                </Link>
-                            </Button>
-                        ))}
+                                >
+                                    <Link href={item.href}>
+                                        {item.icon && (
+                                            <item.icon className="h-4 w-4" />
+                                        )}
+                                        {item.title}
+                                    </Link>
+                                </Button>
+                            );
+                        })}
                     </nav>
                 </aside>
 
-                <Separator className="my-6 lg:hidden" />
+                <Separator className="my-6 bg-slate-200 lg:hidden" />
 
                 <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
-                        {children}
-                    </section>
+                    <section className="max-w-xl space-y-8">{children}</section>
                 </div>
             </div>
         </div>

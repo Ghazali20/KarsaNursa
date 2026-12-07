@@ -1,7 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -19,16 +18,20 @@ export default function Security(props: Props) {
 
     return (
         <>
-            <Head title="Security settings" />
+            <Head title="Pengaturan Keamanan" />
 
-            <h1 className="sr-only">Security settings</h1>
+            <h1 className="sr-only">Pengaturan Keamanan</h1>
 
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Update password"
-                    description="Ensure your account is using a long, random password to stay secure"
-                />
+            <div className="space-y-6 rounded-2xl bg-[#21477F] p-6 text-white shadow-md sm:p-8">
+                <div className="space-y-1">
+                    <h3 className="text-base font-semibold text-white">
+                        Perbarui Kata Sandi
+                    </h3>
+                    <p className="text-sm text-white/80">
+                        Pastikan akun Anda menggunakan kata sandi yang panjang
+                        dan unik agar tetap aman.
+                    </p>
+                </div>
 
                 <Form
                     {...SecurityController.update.form()}
@@ -50,69 +53,96 @@ export default function Security(props: Props) {
                             currentPasswordInput.current?.focus();
                         }
                     }}
-                    className="space-y-6"
+                    className="space-y-5"
                 >
-                    {({ errors, processing }) => (
+                    {({ errors, processing, recentlySuccessful }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="current_password">
-                                    Current password
+                                <Label
+                                    htmlFor="current_password"
+                                    className="font-medium text-white"
+                                >
+                                    Kata Sandi Saat Ini
                                 </Label>
 
                                 <PasswordInput
                                     id="current_password"
                                     ref={currentPasswordInput}
                                     name="current_password"
-                                    className="mt-1 block w-full"
+                                    className="mt-1 block h-10 w-full rounded-xl border-white/25 bg-white text-slate-900"
                                     autoComplete="current-password"
-                                    placeholder="Current password"
+                                    placeholder="Masukkan kata sandi saat ini"
                                 />
 
-                                <InputError message={errors.current_password} />
+                                <InputError
+                                    className="text-red-200"
+                                    message={errors.current_password}
+                                />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">New password</Label>
+                                <Label
+                                    htmlFor="password"
+                                    className="font-medium text-white"
+                                >
+                                    Kata Sandi Baru
+                                </Label>
 
                                 <PasswordInput
                                     id="password"
                                     ref={passwordInput}
                                     name="password"
-                                    className="mt-1 block w-full"
+                                    className="mt-1 block h-10 w-full rounded-xl border-white/25 bg-white text-slate-900"
                                     autoComplete="new-password"
-                                    placeholder="New password"
+                                    placeholder="Masukkan kata sandi baru"
                                     passwordrules={props.passwordRules}
                                 />
 
-                                <InputError message={errors.password} />
+                                <InputError
+                                    className="text-red-200"
+                                    message={errors.password}
+                                />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                <Label
+                                    htmlFor="password_confirmation"
+                                    className="font-medium text-white"
+                                >
+                                    Konfirmasi Kata Sandi Baru
                                 </Label>
 
                                 <PasswordInput
                                     id="password_confirmation"
                                     name="password_confirmation"
-                                    className="mt-1 block w-full"
+                                    className="mt-1 block h-10 w-full rounded-xl border-white/25 bg-white text-slate-900"
                                     autoComplete="new-password"
-                                    placeholder="Confirm password"
+                                    placeholder="Ulangi kata sandi baru"
                                     passwordrules={props.passwordRules}
                                 />
 
                                 <InputError
+                                    className="text-red-200"
                                     message={errors.password_confirmation}
                                 />
                             </div>
 
-                            <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-4 pt-2">
                                 <Button
                                     disabled={processing}
                                     data-test="update-password-button"
+                                    className="rounded-xl bg-white px-5 font-semibold text-[#21477F] hover:bg-slate-100"
                                 >
-                                    Save
+                                    {processing
+                                        ? 'Menyimpan...'
+                                        : 'Simpan Kata Sandi'}
                                 </Button>
+
+                                {recentlySuccessful && (
+                                    <p className="text-sm font-medium text-emerald-300">
+                                        ✓ Kata sandi berhasil diperbarui.
+                                    </p>
+                                )}
                             </div>
                         </>
                     )}
@@ -125,7 +155,7 @@ export default function Security(props: Props) {
 Security.layout = {
     breadcrumbs: [
         {
-            title: 'Security settings',
+            title: 'Pengaturan Keamanan',
             href: edit(),
         },
     ],

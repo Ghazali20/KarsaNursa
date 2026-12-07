@@ -16,18 +16,16 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-// ========================================
-// LAYOUT APLIKASI KARSA NURSA
-// ========================================
-
 export default function AppSidebarLayout({
     children,
     breadcrumbs = [],
 }: AppLayoutProps) {
-    const { auth } = usePage().props;
+    const page = usePage();
+    const { auth } = page.props;
 
     const user = auth?.user;
     const isAdmin = user?.role === 'admin';
+    const isSettingsPage = page.url.startsWith('/settings');
 
     const userName = user?.name || 'Admin';
 
@@ -41,36 +39,21 @@ export default function AppSidebarLayout({
 
     return (
         <AppShell variant="sidebar">
-            {/* =====================================
-                SIDEBAR SESUAI ROLE
-            ===================================== */}
-
             <AppSidebar />
-
-            {/* =====================================
-                AREA UTAMA APLIKASI
-            ===================================== */}
 
             <AppContent
                 variant="sidebar"
                 className={
                     isAdmin
-                        ? 'min-w-0 overflow-x-clip bg-[#21477F]'
+                        ? `min-w-0 overflow-x-clip ${isSettingsPage ? 'bg-white' : 'bg-[#21477F]'}`
                         : 'min-w-0 overflow-x-clip'
                 }
             >
                 {isAdmin ? (
                     <>
-                        {/* =========================
-                            HEADER KHUSUS ADMIN
-                        ========================= */}
-
+                        {/* HEADER KHUSUS ADMIN */}
                         <header className="sticky top-0 z-30 flex h-[70px] shrink-0 items-center justify-between gap-3 border-b border-[#e3eaf1] bg-white px-4 sm:px-6 lg:px-8">
-                            {/* HEADER KIRI */}
-
                             <div className="flex min-w-0 items-center gap-3">
-                                {/* TOGGLE SIDEBAR MOBILE */}
-
                                 <SidebarTrigger className="shrink-0 text-slate-700 md:hidden" />
 
                                 <div className="min-w-0">
@@ -84,34 +67,21 @@ export default function AppSidebarLayout({
                                 </div>
                             </div>
 
-                            {/* HEADER KANAN */}
-
                             <div className="flex items-center gap-3 sm:gap-5">
-                                {/* NOTIFIKASI ADMIN */}
-
                                 <NotificationBell role="admin" />
-
-                                {/* PEMISAH */}
 
                                 <div className="h-9 w-px bg-slate-200" />
 
-                                {/* =====================================
-    DROPDOWN AKUN ADMIN
-===================================== */}
-
                                 <DropdownMenu>
-                                    {/* TOMBOL DROPDOWN */}
                                     <DropdownMenuTrigger asChild>
                                         <button
                                             type="button"
                                             className="flex min-w-0 items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#21477F]"
                                         >
-                                            {/* AVATAR ADMIN */}
                                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d5f2f8] text-xs font-bold text-slate-900">
                                                 {initials}
                                             </div>
 
-                                            {/* NAMA ADMIN */}
                                             <div className="hidden min-w-0 text-left sm:block">
                                                 <p className="max-w-[150px] truncate text-xs font-bold text-slate-950">
                                                     {userName}
@@ -122,7 +92,6 @@ export default function AppSidebarLayout({
                                                 </p>
                                             </div>
 
-                                            {/* ICON DROPDOWN */}
                                             <ChevronDown
                                                 size={15}
                                                 className="hidden text-slate-700 sm:block"
@@ -130,13 +99,11 @@ export default function AppSidebarLayout({
                                         </button>
                                     </DropdownMenuTrigger>
 
-                                    {/* ISI DROPDOWN */}
                                     <DropdownMenuContent
                                         align="end"
                                         sideOffset={8}
                                         className="w-52 border border-slate-200 bg-white p-1.5 shadow-lg"
                                     >
-                                        {/* EDIT PROFILE */}
                                         <DropdownMenuItem asChild>
                                             <Link
                                                 href="/settings/profile"
@@ -149,7 +116,6 @@ export default function AppSidebarLayout({
 
                                         <DropdownMenuSeparator />
 
-                                        {/* LOGOUT */}
                                         <DropdownMenuItem asChild>
                                             <Link
                                                 href="/logout"
@@ -166,21 +132,15 @@ export default function AppSidebarLayout({
                             </div>
                         </header>
 
-                        {/* =========================
-                            KONTEN ADMIN
-                        ========================= */}
-
-                        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#21477F]">
+                        {/* KONTEN ADMIN */}
+                        <div
+                            className={`flex min-h-0 min-w-0 flex-1 flex-col ${isSettingsPage ? 'bg-white' : 'bg-[#21477F]'}`}
+                        >
                             {children}
                         </div>
                     </>
                 ) : (
                     <>
-                        {/* =========================
-                            LAYOUT WORKER DAN UMKM
-                            TIDAK DIUBAH
-                        ========================= */}
-
                         <AppSidebarHeader breadcrumbs={breadcrumbs} />
 
                         {children}
