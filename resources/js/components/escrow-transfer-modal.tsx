@@ -248,16 +248,9 @@ export default function EscrowTransferModal({
                         </div>
                         <div className="mt-2 space-y-1 text-[#21477F]">
                             <p>
-                                • <strong>BCA:</strong>{' '}
+                                • <strong>Bank BCA (Sponsor Resmi):</strong>{' '}
                                 <span className="font-mono font-bold">
                                     5220304411
-                                </span>{' '}
-                                a.n. KarsaNusa
-                            </p>
-                            <p>
-                                • <strong>Mandiri:</strong>{' '}
-                                <span className="font-mono font-bold">
-                                    1370019283741
                                 </span>{' '}
                                 a.n. KarsaNusa
                             </p>

@@ -289,7 +289,7 @@ class DashboardController extends Controller
                 $worker = $application->worker;
                 $completedTasks = TaskApplication::query()
                     ->where('worker_id', $application->worker_id)
-                    ->where('status', 'accepted')
+                    ->whereIn('status', ['accepted', 'completed'])
                     ->whereHas('payment', fn ($q) => $q->whereIn('status', TaskPaymentStatus::settledValues()))
                     ->count();
 

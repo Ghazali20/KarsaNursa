@@ -25,7 +25,7 @@ class WorkHistoryController extends Controller
 
         $applications = TaskApplication::query()
             ->where('worker_id', $worker->id)
-            ->where('status', 'accepted')
+            ->whereIn('status', ['accepted', 'completed'])
             ->with([
                 'task.business',
                 'payment',

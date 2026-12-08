@@ -68,31 +68,52 @@ export default function AdminUsers({ stats, queue, filters }: Props) {
     const [status, setStatus] = useState<AccountFilter>(
         filters?.status ?? 'all',
     );
-    const initialized = useRef(false);
+    const searchTimeoutRef = useRef<number | null>(null);
 
-    // Query server-side: pencarian dan filter berlaku untuk SEMUA akun,
-    // bukan hanya data di halaman pagination yang sedang dibuka.
     useEffect(() => {
-        if (!initialized.current) {
-            initialized.current = true;
-            return;
+        return () => {
+            if (searchTimeoutRef.current !== null) {
+                window.clearTimeout(searchTimeoutRef.current);
+            }
+        };
+    }, []);
+
+    function applyFilters(nextSearch: string, nextStatus: AccountFilter) {
+        if (searchTimeoutRef.current !== null) {
+            window.clearTimeout(searchTimeoutRef.current);
         }
 
-        const timeout = window.setTimeout(() => {
-            router.get(
-                '/admin/users',
-                { search: search.trim(), status },
-                {
-                    preserveState: true,
-                    preserveScroll: true,
-                    replace: true,
-                    only: ['queue', 'filters'],
-                },
-            );
-        }, 350);
+        router.get(
+            '/admin/users',
+            {
+                search: nextSearch.trim() || undefined,
+                status: nextStatus,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['queue', 'filters'],
+            },
+        );
+    }
 
-        return () => window.clearTimeout(timeout);
-    }, [search, status]);
+    function handleSearchChange(value: string) {
+        setSearch(value);
+
+        if (searchTimeoutRef.current !== null) {
+            window.clearTimeout(searchTimeoutRef.current);
+        }
+
+        searchTimeoutRef.current = window.setTimeout(() => {
+            applyFilters(value, status);
+        }, 350);
+    }
+
+    function handleStatusChange(nextStatus: AccountFilter) {
+        setStatus(nextStatus);
+        applyFilters(search, nextStatus);
+    }
 
     const [rejecting, setRejecting] = useState<PendingUser | null>(null);
     const [previewUser, setPreviewUser] = useState<PendingUser | null>(null);
@@ -350,7 +371,7 @@ export default function AdminUsers({ stats, queue, filters }: Props) {
                                     type="search"
                                     value={search}
                                     onChange={(event) =>
-                                        setSearch(event.target.value)
+                                        handleSearchChange(event.target.value)
                                     }
                                     placeholder="Cari ID, nama, email, atau nama UMKM..."
                                     className="h-12 w-full rounded-xl border border-slate-200 bg-white pr-4 pl-12 text-sm text-[#142b4d] outline-none placeholder:text-[#9aaec9] focus:border-[#21477F] focus:ring-2 focus:ring-blue-100"
@@ -360,7 +381,7 @@ export default function AdminUsers({ stats, queue, filters }: Props) {
                                 aria-label="Filter status akun"
                                 value={status}
                                 onChange={(event) =>
-                                    setStatus(
+                                    handleStatusChange(
                                         event.target.value as AccountFilter,
                                     )
                                 }
@@ -601,6 +622,7 @@ export default function AdminUsers({ stats, queue, filters }: Props) {
                                         <Link
                                             href={queue.prev_page_url}
                                             preserveScroll
+                                            preserveState
                                             className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                                         >
                                             Sebelumnya
@@ -614,6 +636,7 @@ export default function AdminUsers({ stats, queue, filters }: Props) {
                                         <Link
                                             href={queue.next_page_url}
                                             preserveScroll
+                                            preserveState
                                             className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                                         >
                                             Berikutnya

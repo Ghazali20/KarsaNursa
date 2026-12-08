@@ -307,6 +307,15 @@ export default function EditTask({ task }: EditTaskProps) {
                                 <LocationPinPicker
                                     latitude={form.latitude}
                                     longitude={form.longitude}
+                                    addressQuery={form.location_address}
+                                    onAddressResolved={(resolved) => {
+                                        if (!form.location_address.trim()) {
+                                            updateField(
+                                                'location_address',
+                                                resolved,
+                                            );
+                                        }
+                                    }}
                                     onChange={(lat, lng) => {
                                         updateField('latitude', lat);
                                         updateField('longitude', lng);

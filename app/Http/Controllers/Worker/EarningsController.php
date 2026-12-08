@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TaskApplication;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,9 +22,12 @@ class EarningsController extends Controller
             403
         );
 
+        $worker->loadMissing('workerProfile');
+        $workerProfile = $worker->workerProfile;
+
         $applications = TaskApplication::query()
             ->where('worker_id', $worker->id)
-            ->where('status', 'accepted')
+            ->whereIn('status', ['accepted', 'completed'])
             ->with([
                 'task.business',
                 'payment',
@@ -64,7 +68,7 @@ class EarningsController extends Controller
             ->filter(fn (TaskApplication $app): bool => in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true))
             ->count();
 
-        $items = $applications->map(function (TaskApplication $app): array {
+        $items = $applications->map(function (TaskApplication $app) use ($workerProfile): array {
             $paymentStatus = $app->payment?->status;
             $isPaid = in_array($paymentStatus, TaskPaymentStatus::settledValues(), true);
             $isSubmitted = $app->proof_submitted_at !== null;
@@ -112,6 +116,13 @@ class EarningsController extends Controller
                 'latePenaltyPercent' => (int) ($app->payment->late_penalty_percent ?? 0),
                 'latePenaltyAmount' => (int) ($app->payment->late_penalty_amount ?? 0),
                 'wageAmount' => (int) ($app->payment->amount ?? $app->task->wage_amount ?? 0),
+                'adminDisbursementProofUrl' => $app->payment?->admin_disbursement_proof_path
+                    ? Storage::url($app->payment->admin_disbursement_proof_path)
+                    : null,
+                'disbursedAt' => ($app->payment->disbursed_at ?? $app->payment?->paid_at)?->translatedFormat('d M Y, H:i'),
+                'bankName' => $workerProfile->bank_name ?? 'BCA',
+                'accountNumber' => $workerProfile?->account_number,
+                'accountHolderName' => $workerProfile?->account_holder_name,
                 'statusKey' => $statusKey,
                 'statusLabel' => $statusText,
             ];

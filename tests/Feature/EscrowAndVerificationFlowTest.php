@@ -97,7 +97,7 @@ class EscrowAndVerificationFlowTest extends TestCase
             'worker_identity_type' => 'ktp',
             'worker_identity_document' => $doc,
             'worker_address' => 'Jl. Merdeka No. 10, Bandung',
-            'bank_name' => 'Mandiri',
+            'bank_name' => 'BCA',
             'account_number' => '987654321012',
             'account_holder_name' => 'Siti Google',
         ]);
@@ -108,7 +108,7 @@ class EscrowAndVerificationFlowTest extends TestCase
 
         $this->assertDatabaseHas('worker_profiles', [
             'user_id' => $user->id,
-            'bank_name' => 'Mandiri',
+            'bank_name' => 'BCA',
             'account_number' => '987654321012',
             'account_holder_name' => 'Siti Google',
         ]);

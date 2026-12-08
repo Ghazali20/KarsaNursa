@@ -1,10 +1,12 @@
 import { Head } from '@inertiajs/react';
 import {
     Clock,
+    Eye,
     FileSpreadsheet,
     ShieldCheck,
     TrendingUp,
     Wallet,
+    X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -19,6 +21,11 @@ type EarningRow = {
     latePenaltyPercent?: number;
     latePenaltyAmount?: number;
     wageAmount: number;
+    adminDisbursementProofUrl?: string | null;
+    disbursedAt?: string | null;
+    bankName?: string | null;
+    accountNumber?: string | null;
+    accountHolderName?: string | null;
     statusKey: 'approved' | 'processing' | 'pending';
     statusLabel: string;
 };
@@ -61,6 +68,8 @@ export default function WorkerEarningsIndex({
     const [statusFilter, setStatusFilter] = useState<
         'all' | EarningRow['statusKey']
     >('all');
+
+    const [proofModalRow, setProofModalRow] = useState<EarningRow | null>(null);
 
     const filteredItems = useMemo(() => {
         if (statusFilter === 'all') return items;
@@ -313,13 +322,31 @@ export default function WorkerEarningsIndex({
                                                 )}
                                             </td>
                                             <td className="px-4 py-4 text-right">
-                                                <span
-                                                    className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusBadgeStyle(
-                                                        row.statusKey,
-                                                    )}`}
-                                                >
-                                                    {row.statusLabel}
-                                                </span>
+                                                <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                                                    <span
+                                                        className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusBadgeStyle(
+                                                            row.statusKey,
+                                                        )}`}
+                                                    >
+                                                        {row.statusLabel}
+                                                    </span>
+                                                    {row.adminDisbursementProofUrl && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setProofModalRow(
+                                                                    row,
+                                                                )
+                                                            }
+                                                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#1E4479]/20 bg-[#F0F6FC] px-2.5 py-1 text-[11px] font-bold text-[#1E4479] transition hover:bg-[#E1ECF9]"
+                                                        >
+                                                            <Eye className="size-3.5" />
+                                                            <span>
+                                                                Lihat Bukti
+                                                            </span>
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -329,6 +356,106 @@ export default function WorkerEarningsIndex({
                     )}
                 </section>
             </main>
+
+            {proofModalRow && proofModalRow.adminDisbursementProofUrl && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+                    <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+                        <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900">
+                                    Bukti Transfer Pencairan Admin
+                                </h3>
+                                <p className="mt-0.5 text-xs text-slate-500">
+                                    {proofModalRow.taskTitle} ·{' '}
+                                    {proofModalRow.businessName}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setProofModalRow(null)}
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                            >
+                                <X className="size-5" />
+                            </button>
+                        </div>
+
+                        <div className="mt-4 space-y-4 text-xs">
+                            <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                <div>
+                                    <span className="block text-[10px] font-semibold text-slate-400 uppercase">
+                                        Upah Bersih Diterima
+                                    </span>
+                                    <span className="mt-0.5 block text-sm font-extrabold text-emerald-700">
+                                        {formatRupiah(proofModalRow.wageAmount)}
+                                    </span>
+                                </div>
+                                <div>
+                                    <span className="block text-[10px] font-semibold text-slate-400 uppercase">
+                                        Waktu Pencairan
+                                    </span>
+                                    <span className="mt-0.5 block font-bold text-slate-800">
+                                        {proofModalRow.disbursedAt ??
+                                            proofModalRow.dateLabel}
+                                    </span>
+                                </div>
+                                <div className="col-span-2 border-t border-slate-200 pt-2.5">
+                                    <span className="block text-[10px] font-semibold text-slate-400 uppercase">
+                                        Rekening Tujuan Worker
+                                    </span>
+                                    <span className="mt-0.5 block font-bold text-slate-800">
+                                        {proofModalRow.bankName ?? 'BCA'} ·{' '}
+                                        {proofModalRow.accountNumber ?? '-'}
+                                        {proofModalRow.accountHolderName
+                                            ? ` a.n. ${proofModalRow.accountHolderName}`
+                                            : ''}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                                {proofModalRow.adminDisbursementProofUrl
+                                    .toLowerCase()
+                                    .split('?')[0]
+                                    .endsWith('.pdf') ? (
+                                    <iframe
+                                        src={
+                                            proofModalRow.adminDisbursementProofUrl
+                                        }
+                                        title="Bukti Transfer Pencairan Admin"
+                                        className="h-72 w-full"
+                                    />
+                                ) : (
+                                    <img
+                                        src={
+                                            proofModalRow.adminDisbursementProofUrl
+                                        }
+                                        alt="Bukti Transfer Pencairan Admin"
+                                        className="max-h-72 w-full object-contain"
+                                    />
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="mt-5 flex justify-end gap-2.5 border-t border-slate-200 pt-4">
+                            <a
+                                href={proofModalRow.adminDisbursementProofUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                                Buka di Tab Baru
+                            </a>
+                            <button
+                                type="button"
+                                onClick={() => setProofModalRow(null)}
+                                className="cursor-pointer rounded-xl bg-[#1E4479] px-4 py-2 text-xs font-bold text-white hover:bg-[#163561]"
+                            >
+                                Tutup
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </>
     );
 }

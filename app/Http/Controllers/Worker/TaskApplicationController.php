@@ -12,6 +12,7 @@ use App\Models\TaskReview;
 use App\Notifications\PlatformNotification;
 use App\Services\LatePenaltyCalculator;
 use App\Services\RatingService;
+use App\Services\TaskStartReminderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -32,14 +33,18 @@ class TaskApplicationController extends Controller
             403
         );
 
-        $applications = TaskApplication::query()
+        TaskStartReminderService::sendDueReminders($worker);
+
+        $rawApplications = TaskApplication::query()
             ->where('worker_id', $worker->id)
             ->with([
                 'task.business',
                 'payment',
             ])
             ->latest('created_at')
-            ->get()
+            ->get();
+
+        $applications = $rawApplications
             ->map(fn (TaskApplication $application): array => [
                 'id' => $application->id,
                 'taskTitle' => $application->task->title,
@@ -58,6 +63,8 @@ class TaskApplicationController extends Controller
                     ?? (int) $application->task->wage_amount,
                 'endsAtIso' => $application->task->ends_at?->toIso8601String(),
                 'endsAtLabel' => $application->task->ends_at?->format('d/m/Y H:i'),
+                'startsAtIso' => $application->task->starts_at?->toIso8601String(),
+                'startsAtLabel' => $application->task->starts_at?->format('d/m/Y H:i'),
                 'paymentStatus' => $application->payment?->status,
                 'paidAt' => $application->payment?->paid_at
                     ?->format('d/m/Y H:i'),
@@ -231,6 +238,21 @@ class TaskApplicationController extends Controller
             403
         );
 
+        $application->loadMissing('task');
+        $startsAt = $application->task->starts_at;
+        if ($startsAt !== null) {
+            $now = now();
+            $allowedFrom = $startsAt->copy()->subMinutes(30);
+            $isAllowedSchedule = ($now->isSameDay($startsAt) || $now->greaterThan($startsAt))
+                && $now->greaterThanOrEqualTo($allowedFrom);
+
+            if (! $isAllowedSchedule) {
+                throw ValidationException::withMessages([
+                    'attendance' => "Check-in belum dibuka. Jadwal mulai kerja: {$startsAt->format('d/m/Y H:i')} (dibuka maksimal 30 menit sebelumnya pada hari pelaksanaan).",
+                ]);
+            }
+        }
+
         if ($application->checked_in_at === null) {
             $application->update([
                 'checked_in_at' => now(),
@@ -253,6 +275,21 @@ class TaskApplicationController extends Controller
                 && $application->status === 'accepted',
             403
         );
+
+        $application->loadMissing('task');
+        $startsAt = $application->task->starts_at;
+        if ($startsAt !== null) {
+            $now = now();
+            $allowedFrom = $startsAt->copy()->subMinutes(30);
+            $isAllowedSchedule = ($now->isSameDay($startsAt) || $now->greaterThan($startsAt))
+                && $now->greaterThanOrEqualTo($allowedFrom);
+
+            if (! $isAllowedSchedule) {
+                throw ValidationException::withMessages([
+                    'attendance' => "Check-in belum dibuka. Jadwal mulai kerja: {$startsAt->format('d/m/Y H:i')} (dibuka maksimal 30 menit sebelumnya pada hari pelaksanaan).",
+                ]);
+            }
+        }
 
         if ($application->checked_in_at === null) {
             throw ValidationException::withMessages([

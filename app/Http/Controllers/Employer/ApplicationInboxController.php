@@ -43,7 +43,7 @@ class ApplicationInboxController extends Controller
         // Hitung riwayat tugas selesai pekerja di platform (status paid atau disbursed)
         $completedCounts = TaskApplication::query()
             ->whereIn('worker_id', $workerIds)
-            ->where('status', 'accepted')
+            ->whereIn('status', ['accepted', 'completed'])
             ->whereHas('payment', fn ($q) => $q->whereIn('status', TaskPaymentStatus::settledValues()))
             ->groupBy('worker_id')
             ->selectRaw('worker_id, count(*) as count')

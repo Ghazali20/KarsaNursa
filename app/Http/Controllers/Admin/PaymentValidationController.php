@@ -253,6 +253,12 @@ class PaymentValidationController extends Controller
                 'paid_at' => $now,
             ]);
 
+            if ($locked->application !== null) {
+                $locked->application->update([
+                    'status' => 'completed',
+                ]);
+            }
+
             $task = $locked->application?->task;
             if ($task !== null) {
                 $quota = max(1, (int) $task->worker_quota);
@@ -261,7 +267,7 @@ class PaymentValidationController extends Controller
                     ->whereIn('status', TaskPaymentStatus::settledValues())
                     ->whereHas('application', function ($q) use ($task): void {
                         $q->where('task_id', $task->id)
-                            ->where('status', 'accepted');
+                            ->whereIn('status', ['accepted', 'completed']);
                     })
                     ->count();
 

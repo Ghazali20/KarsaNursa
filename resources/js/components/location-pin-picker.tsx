@@ -1,11 +1,13 @@
 import { LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 type LocationPinPickerProps = {
     latitude: string;
     longitude: string;
     onChange: (lat: string, lng: string) => void;
+    addressQuery?: string;
+    onAddressResolved?: (address: string) => void;
     label?: string;
     helperText?: string;
 };
@@ -39,8 +41,10 @@ export default function LocationPinPicker({
     latitude,
     longitude,
     onChange,
+    addressQuery = '',
+    onAddressResolved,
     label = 'Titik Lokasi Tugas (Peta & GPS)',
-    helperText = 'Klik "Gunakan Lokasi Saat Ini" atau klik pada peta untuk menentukan pin lokasi kerja.',
+    helperText = 'Ketik alamat di atas untuk sinkronisasi otomatis, klik/geser peta untuk memindahkan pin, atau klik "Gunakan Lokasi Saat Ini".',
 }: LocationPinPickerProps) {
     const parsedLat = Number.parseFloat(latitude);
     const parsedLng = Number.parseFloat(longitude);
@@ -49,7 +53,84 @@ export default function LocationPinPicker({
 
     const [zoom, setZoom] = useState<number>(15);
     const [locating, setLocating] = useState<boolean>(false);
+    const [geocoding, setGeocoding] = useState<boolean>(false);
     const mapBoxRef = useRef<HTMLDivElement | null>(null);
+    const dragStartRef = useRef<{
+        clientX: number;
+        clientY: number;
+        lat: number;
+        lng: number;
+        moved: boolean;
+    } | null>(null);
+    const skipForwardRef = useRef<boolean>(false);
+    const lastGeocodedQueryRef = useRef<string>(addressQuery.trim());
+
+    const reverseGeocode = async (lat: number, lng: number) => {
+        if (!onAddressResolved) return;
+        try {
+            const res = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
+                { headers: { Accept: 'application/json' } },
+            );
+            if (!res.ok) return;
+            const data = (await res.json()) as { display_name?: string };
+            if (data.display_name) {
+                skipForwardRef.current = true;
+                lastGeocodedQueryRef.current = data.display_name.trim();
+                onAddressResolved(data.display_name);
+            }
+        } catch {
+            // Abaikan kegagalan jaringan reverse geocoding
+        }
+    };
+
+    // Forward geocoding otomatis saat alamat diketik (debounce 700ms, wilayah Indonesia)
+    useEffect(() => {
+        const trimmed = addressQuery.trim();
+        if (trimmed.length < 5) return;
+        if (skipForwardRef.current) {
+            skipForwardRef.current = false;
+            return;
+        }
+        if (trimmed === lastGeocodedQueryRef.current) return;
+
+        const controller = new AbortController();
+        const timer = window.setTimeout(async () => {
+            setGeocoding(true);
+            try {
+                const res = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=${encodeURIComponent(trimmed)}`,
+                    {
+                        signal: controller.signal,
+                        headers: { Accept: 'application/json' },
+                    },
+                );
+                if (!res.ok) return;
+                const results = (await res.json()) as Array<{
+                    lat: string;
+                    lon: string;
+                }>;
+                if (results.length > 0) {
+                    const nextLat = Number.parseFloat(results[0].lat);
+                    const nextLng = Number.parseFloat(results[0].lon);
+                    if (Number.isFinite(nextLat) && Number.isFinite(nextLng)) {
+                        lastGeocodedQueryRef.current = trimmed;
+                        onChange(nextLat.toFixed(6), nextLng.toFixed(6));
+                        setZoom(16);
+                    }
+                }
+            } catch {
+                // Abaikan jika dibatalkan atau gagal jaringan
+            } finally {
+                setGeocoding(false);
+            }
+        }, 700);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [addressQuery, onChange]);
 
     const tileGrid = useMemo(() => {
         const centerTileX = lngToTileX(currentLng, zoom);
@@ -94,11 +175,12 @@ export default function LocationPinPicker({
         setLocating(true);
         navigator.geolocation.getCurrentPosition(
             (position) => {
-                const latStr = position.coords.latitude.toFixed(6);
-                const lngStr = position.coords.longitude.toFixed(6);
-                onChange(latStr, lngStr);
+                const nextLat = position.coords.latitude;
+                const nextLng = position.coords.longitude;
+                onChange(nextLat.toFixed(6), nextLng.toFixed(6));
                 setZoom(16);
                 setLocating(false);
+                void reverseGeocode(nextLat, nextLng);
                 toast.success('Lokasi GPS perangkat berhasil ditangkap.');
             },
             (err) => {
@@ -119,7 +201,53 @@ export default function LocationPinPicker({
         );
     };
 
-    const handleMapClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+        if ((e.target as HTMLElement).closest('button')) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        dragStartRef.current = {
+            clientX: e.clientX,
+            clientY: e.clientY,
+            lat: currentLat,
+            lng: currentLng,
+            moved: false,
+        };
+    };
+
+    const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+        const drag = dragStartRef.current;
+        if (!drag) return;
+
+        const dx = e.clientX - drag.clientX;
+        const dy = e.clientY - drag.clientY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+            drag.moved = true;
+        }
+        if (!drag.moved) return;
+
+        const startTileX = lngToTileX(drag.lng, zoom);
+        const startTileY = latToTileY(drag.lat, zoom);
+        const nextLat = Math.max(
+            -85,
+            Math.min(85, tileYToLat(startTileY - dy / 256, zoom)),
+        );
+        const nextLng = Math.max(
+            -180,
+            Math.min(180, tileXToLng(startTileX - dx / 256, zoom)),
+        );
+
+        onChange(nextLat.toFixed(6), nextLng.toFixed(6));
+    };
+
+    const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+        const drag = dragStartRef.current;
+        dragStartRef.current = null;
+        if (!drag) return;
+
+        if (drag.moved) {
+            void reverseGeocode(currentLat, currentLng);
+            return;
+        }
+
         const container = mapBoxRef.current;
         if (!container) return;
 
@@ -130,19 +258,17 @@ export default function LocationPinPicker({
         const centerTileX = lngToTileX(currentLng, zoom);
         const centerTileY = latToTileY(currentLat, zoom);
 
-        const nextTileX = centerTileX + clickDx / 256;
-        const nextTileY = centerTileY + clickDy / 256;
-
         const nextLat = Math.max(
             -85,
-            Math.min(85, tileYToLat(nextTileY, zoom)),
+            Math.min(85, tileYToLat(centerTileY + clickDy / 256, zoom)),
         );
         const nextLng = Math.max(
             -180,
-            Math.min(180, tileXToLng(nextTileX, zoom)),
+            Math.min(180, tileXToLng(centerTileX + clickDx / 256, zoom)),
         );
 
         onChange(nextLat.toFixed(6), nextLng.toFixed(6));
+        void reverseGeocode(nextLat, nextLng);
     };
 
     return (
@@ -150,6 +276,11 @@ export default function LocationPinPicker({
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="block text-xs font-semibold text-[#17233A]">
                     {label}
+                    {geocoding && (
+                        <span className="ml-2 text-[10px] font-medium text-[#173765]">
+                            Menyesuaikan peta...
+                        </span>
+                    )}
                 </label>
 
                 <button
@@ -171,17 +302,12 @@ export default function LocationPinPicker({
 
             <div
                 ref={mapBoxRef}
-                onClick={handleMapClick}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleUseCurrentLocation();
-                    }
-                }}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                role="application"
                 aria-label="Peta interaktif pemilihan pin lokasi"
-                className="relative h-52 w-full cursor-crosshair overflow-hidden rounded-xl border border-[#DFE6ED] bg-slate-100 select-none"
+                className="relative h-52 w-full cursor-grab touch-none overflow-hidden rounded-xl border border-[#DFE6ED] bg-slate-100 select-none active:cursor-grabbing"
             >
                 {/* OpenStreetMap Tile Layer */}
                 <div className="pointer-events-none absolute top-1/2 left-1/2">
@@ -213,10 +339,7 @@ export default function LocationPinPicker({
                 </div>
 
                 {/* Zoom Controls */}
-                <div
-                    className="absolute top-2.5 right-2.5 flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
-                    onClick={(e) => e.stopPropagation()}
-                >
+                <div className="absolute top-2.5 right-2.5 flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
                     <button
                         type="button"
                         onClick={() => setZoom((z) => Math.min(18, z + 1))}

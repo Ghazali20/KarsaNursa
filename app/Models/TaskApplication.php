@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $proof_submitted_at
  * @property Carbon|null $employer_rated_at
  * @property Carbon|null $worker_rated_at
+ * @property Carbon|null $start_reminder_sent_at
  * @property string|null $applicant_note
  * @property string|null $qualification_document_path
  * @property bool $schedule_confirmed
@@ -49,6 +50,7 @@ use Illuminate\Support\Carbon;
     'proof_submitted_at',
     'employer_rated_at',
     'worker_rated_at',
+    'start_reminder_sent_at',
 ])]
 class TaskApplication extends Model
 {
@@ -94,6 +96,7 @@ class TaskApplication extends Model
             'proof_submitted_at' => 'datetime',
             'employer_rated_at' => 'datetime',
             'worker_rated_at' => 'datetime',
+            'start_reminder_sent_at' => 'datetime',
             'schedule_confirmed' => 'boolean',
         ];
     }

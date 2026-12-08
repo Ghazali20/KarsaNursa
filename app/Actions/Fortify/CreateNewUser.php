@@ -51,7 +51,7 @@ class CreateNewUser implements CreatesNewUsers
                 'nullable',
                 'required_if:role,worker',
                 'string',
-                'max:100',
+                Rule::in(['BCA']),
             ],
 
             'account_number' => [
@@ -91,7 +91,8 @@ class CreateNewUser implements CreatesNewUsers
         ], [
             'phone.required' => 'Nomor telepon wajib diisi.',
             'phone.unique' => 'Nomor telepon ini sudah terdaftar. Gunakan nomor lain.',
-            'bank_name.required_if' => 'Pilih bank atau e-wallet untuk pencairan upah.',
+            'bank_name.required_if' => 'Pilih rekening Bank BCA untuk pencairan upah.',
+            'bank_name.in' => 'Pencairan upah saat ini hanya didukung melalui Bank BCA (sponsor resmi KarsaNursa).',
             'account_number.required_if' => 'Nomor rekening atau e-wallet wajib diisi.',
             'account_number.digits_between' => 'Nomor rekening harus berupa angka 8 sampai 20 digit.',
             'account_holder_name.required_if' => 'Nama pemilik rekening wajib diisi.',

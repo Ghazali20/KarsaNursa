@@ -314,16 +314,19 @@ export default function Register({ passwordRules }: Props) {
                                             Rekening Pencairan Upah
                                         </h3>
                                         <p className="mt-0.5 text-[11px] text-slate-500">
-                                            Digunakan oleh Admin untuk
-                                            meneruskan upah tugas yang telah
-                                            selesai.
+                                            Pencairan upah didukung eksklusif
+                                            melalui{' '}
+                                            <strong className="text-[#183868]">
+                                                Bank BCA
+                                            </strong>{' '}
+                                            sebagai sponsor resmi KarsaNursa.
                                         </p>
                                     </div>
 
                                     <div className={inputGridClass}>
                                         <div className={fieldClass}>
                                             <Label htmlFor="bank_name">
-                                                Bank / E-Wallet
+                                                Bank Pencairan (Sponsor Resmi)
                                             </Label>
                                             <select
                                                 id="bank_name"
@@ -332,25 +335,8 @@ export default function Register({ passwordRules }: Props) {
                                                 defaultValue="BCA"
                                                 className={selectClass}
                                             >
-                                                <option value="BCA">BCA</option>
-                                                <option value="BRI">BRI</option>
-                                                <option value="BNI">BNI</option>
-                                                <option value="Mandiri">
-                                                    Mandiri
-                                                </option>
-                                                <option value="BSI">BSI</option>
-                                                <option value="SeaBank">
-                                                    SeaBank
-                                                </option>
-                                                <option value="GoPay">
-                                                    GoPay
-                                                </option>
-                                                <option value="OVO">OVO</option>
-                                                <option value="DANA">
-                                                    DANA
-                                                </option>
-                                                <option value="ShopeePay">
-                                                    ShopeePay
+                                                <option value="BCA">
+                                                    Bank BCA (Sponsor Resmi)
                                                 </option>
                                             </select>
                                             <InputError

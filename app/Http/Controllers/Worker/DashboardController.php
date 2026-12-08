@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Task;
 use App\Models\TaskApplication;
 use App\Models\TaskPayment;
+use App\Services\TaskStartReminderService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,6 +18,10 @@ class DashboardController extends Controller
     public function __invoke(Request $request): Response
     {
         $worker = $request->user();
+
+        if ($worker !== null) {
+            TaskStartReminderService::sendDueReminders($worker);
+        }
 
         $tasksCollection = Task::query()
             ->where('status', 'published')

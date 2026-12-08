@@ -232,7 +232,7 @@ class GoogleAuthController extends Controller
                 'exclude_unless:role,worker',
                 'required',
                 'string',
-                'max:100',
+                Rule::in(['BCA']),
             ],
 
             'account_number' => [

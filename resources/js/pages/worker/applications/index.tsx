@@ -21,7 +21,7 @@ type Application = {
     businessName: string;
     taskLatitude?: number | null;
     taskLongitude?: number | null;
-    status: 'pending' | 'accepted' | 'rejected';
+    status: 'pending' | 'accepted' | 'rejected' | 'completed';
     appliedAt: string | null;
     reviewNotes: string | null;
     reviewedAt: string | null;
@@ -32,7 +32,9 @@ type Application = {
     latePenaltyAmount?: number;
     endsAtIso?: string | null;
     endsAtLabel?: string | null;
-    paymentStatus: 'pending' | 'paid' | 'cancelled' | null;
+    startsAtIso?: string | null;
+    startsAtLabel?: string | null;
+    paymentStatus: string | null;
     paidAt: string | null;
     checkedInAt: string | null;
     checkedInIso: string | null;
@@ -87,13 +89,16 @@ function formatDistanceLabel(meters: number): string {
 }
 
 function statusLabel(status: Application['status']): string {
+    if (status === 'completed') return 'Selesai';
     if (status === 'accepted') return 'Diterima';
     if (status === 'rejected') return 'Ditolak';
     return 'Menunggu Seleksi';
 }
 
 function statusStyle(status: Application['status']): string {
-    if (status === 'accepted') return 'bg-emerald-100 text-emerald-700';
+    if (status === 'completed' || status === 'accepted') {
+        return 'bg-emerald-100 text-emerald-700';
+    }
     if (status === 'rejected') return 'bg-rose-100 text-rose-700';
     return 'bg-amber-100 text-amber-700';
 }
@@ -103,7 +108,9 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
         () =>
             applications.find(
                 (app) =>
-                    app.status === 'accepted' && app.paymentStatus !== 'paid',
+                    app.status === 'accepted' &&
+                    app.paymentStatus !== 'paid' &&
+                    app.paymentStatus !== 'disbursed',
             ) ?? null,
         [applications],
     );
@@ -217,6 +224,35 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
         Boolean(activeApplication?.checkedInAt) ||
         !hasTaskCoordinates ||
         (gpsState === 'granted' && isWithinRadius);
+
+    const canCheckInBySchedule = useMemo(() => {
+        if (!activeApplication || activeApplication.checkedInAt) {
+            return true;
+        }
+        if (!activeApplication.startsAtIso) {
+            return true;
+        }
+        const start = new Date(activeApplication.startsAtIso);
+        if (Number.isNaN(start.getTime())) {
+            return true;
+        }
+        const now = new Date();
+        const allowedFromMs = start.getTime() - 30 * 60 * 1000;
+        const startDay = new Date(
+            start.getFullYear(),
+            start.getMonth(),
+            start.getDate(),
+        ).getTime();
+        const today = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate(),
+        ).getTime();
+
+        return today >= startDay && now.getTime() >= allowedFromMs;
+    }, [activeApplication]);
+
+    const canCheckIn = canCheckInByLocation && canCheckInBySchedule;
 
     // Sinkronkan data dari database saat halaman dimuat atau diperbarui
     useEffect(() => {
@@ -614,6 +650,20 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                     </strong>
                                 </p>
 
+                                {activeApplication.startsAtLabel &&
+                                    !activeApplication.checkedInAt && (
+                                        <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
+                                            Check-in dibuka pada{' '}
+                                            <strong className="text-slate-900">
+                                                {
+                                                    activeApplication.startsAtLabel
+                                                }
+                                            </strong>{' '}
+                                            (maks. 30 menit sebelumnya di hari
+                                            pelaksanaan)
+                                        </p>
+                                    )}
+
                                 <button
                                     type="button"
                                     onClick={handleCheckInOut}
@@ -622,11 +672,11 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                             activeApplication.checkedOutAt,
                                         ) ||
                                         attendanceProcessing ||
-                                        !canCheckInByLocation
+                                        !canCheckIn
                                     }
-                                    className={`mt-6 w-full rounded-xl px-5 py-3.5 text-sm font-bold text-white transition ${
+                                    className={`mt-4 w-full rounded-xl px-5 py-3.5 text-sm font-bold text-white transition ${
                                         activeApplication.checkedOutAt ||
-                                        !canCheckInByLocation
+                                        !canCheckIn
                                             ? 'cursor-not-allowed bg-slate-300 text-slate-600'
                                             : 'bg-[#1E4479] hover:bg-[#163561]'
                                     }`}

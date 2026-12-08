@@ -504,7 +504,7 @@ export default function GoogleComplete({ googleName, googleEmail }: Props) {
                                                 htmlFor="google-bank-name"
                                                 className={labelClass}
                                             >
-                                                Bank / E-Wallet
+                                                Bank Pencairan (Sponsor Resmi)
                                             </label>
                                             <select
                                                 id="google-bank-name"
@@ -526,27 +526,14 @@ export default function GoogleComplete({ googleName, googleEmail }: Props) {
                                                     Boolean(errMap.bank_name),
                                                 )}
                                             >
-                                                <option value="BCA">BCA</option>
-                                                <option value="BRI">BRI</option>
-                                                <option value="BNI">BNI</option>
-                                                <option value="Mandiri">
-                                                    Mandiri
-                                                </option>
-                                                <option value="BSI">BSI</option>
-                                                <option value="SeaBank">
-                                                    SeaBank
-                                                </option>
-                                                <option value="GoPay">
-                                                    GoPay
-                                                </option>
-                                                <option value="OVO">OVO</option>
-                                                <option value="DANA">
-                                                    DANA
-                                                </option>
-                                                <option value="ShopeePay">
-                                                    ShopeePay
+                                                <option value="BCA">
+                                                    Bank BCA (Sponsor Resmi)
                                                 </option>
                                             </select>
+                                            <p className="mt-1 text-[11px] text-slate-500">
+                                                Pencairan upah didukung
+                                                eksklusif melalui Bank BCA.
+                                            </p>
                                             <FieldError
                                                 message={errMap.bank_name}
                                             />
