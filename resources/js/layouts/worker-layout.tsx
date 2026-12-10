@@ -418,7 +418,7 @@ export default function WorkerLayout({
                                         {user.name}
                                     </p>
                                     <p className="mt-0.5 text-xs text-slate-400">
-                                        Mitra Lokal
+                                        Pekerja Lokal
                                     </p>
                                 </div>
                                 <ChevronDown className="size-4 text-slate-400" />

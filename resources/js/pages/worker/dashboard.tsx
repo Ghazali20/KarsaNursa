@@ -2,9 +2,10 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Briefcase,
-    Calendar,
+    BriefcaseBusiness,
     ChevronRight,
     Clock,
+    Clock3,
     Heart,
     MapPin,
     Search,
@@ -12,7 +13,7 @@ import {
     Star,
     Wallet,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 type ApplicationStatus = 'pending' | 'accepted' | 'rejected' | null;
 
@@ -24,6 +25,11 @@ type RecommendedTask = {
     locationAddress: string | null;
     wageAmount: number | null;
     workerQuota: number | null;
+    acceptedCount?: number;
+    remainingQuota?: number;
+    isFull?: boolean;
+    startsAt?: string | null;
+    endsAt?: string | null;
     applicationStatus?: ApplicationStatus;
 };
 
@@ -60,7 +66,16 @@ type WorkerDashboardProps = {
     recentHistory?: WorkHistoryItem[];
 };
 
-const CATEGORIES = [
+type Category =
+    | 'Semua'
+    | 'Katering'
+    | 'Kuliner'
+    | 'Retail'
+    | 'Administrasi'
+    | 'Logistik'
+    | 'Lainnya';
+
+const CATEGORIES: Category[] = [
     'Semua',
     'Katering',
     'Kuliner',
@@ -69,6 +84,44 @@ const CATEGORIES = [
     'Logistik',
     'Lainnya',
 ];
+
+const FAVORITES_KEY = 'karsanursa:worker:favorites';
+
+function categoryMatches(value: string | null, selected: Category): boolean {
+    if (selected === 'Semua') return true;
+    const text = (value ?? '').trim().toLowerCase();
+
+    const aliases: Record<Exclude<Category, 'Semua' | 'Lainnya'>, string[]> = {
+        Katering: ['katering', 'catering'],
+        Kuliner: ['kuliner', 'makanan', 'minuman', 'dapur'],
+        Retail: ['retail', 'toko', 'kelontong', 'kasir'],
+        Administrasi: ['administrasi', 'admin', 'data'],
+        Logistik: ['logistik', 'kurir', 'pengiriman', 'antar', 'packing'],
+    };
+
+    if (selected === 'Lainnya') {
+        const matchesMainCategory = Object.values(aliases).some((keywords) =>
+            keywords.some((keyword) => text.includes(keyword)),
+        );
+        return text === '' || text.includes('lainnya') || !matchesMainCategory;
+    }
+
+    return aliases[selected].some((name) => text.includes(name));
+}
+
+function readFavoriteIds(): number[] {
+    try {
+        const stored = JSON.parse(
+            localStorage.getItem(FAVORITES_KEY) ?? '[]',
+        ) as unknown;
+        if (Array.isArray(stored)) {
+            return stored.filter((id): id is number => typeof id === 'number');
+        }
+    } catch {
+        // Abaikan jika browser membatasi akses localStorage
+    }
+    return [];
+}
 
 function formatFirstName(name: string): string {
     return name.trim().split(/\s+/)[0] ?? name;
@@ -82,6 +135,81 @@ function formatRupiah(value: number): string {
     }).format(value);
 }
 
+function getBusinessInitials(name: string): string {
+    const initials = name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0] ?? '')
+        .join('')
+        .toUpperCase();
+
+    return initials || 'U';
+}
+
+function parseTaskDate(value: string | null | undefined): Date | null {
+    if (!value) return null;
+
+    const local = value.match(
+        /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/,
+    );
+    const date = local
+        ? new Date(
+              Number(local[3]),
+              Number(local[2]) - 1,
+              Number(local[1]),
+              Number(local[4] ?? 0),
+              Number(local[5] ?? 0),
+          )
+        : new Date(value);
+
+    return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function shortSchedule(value: string | null | undefined): string {
+    const date = parseTaskDate(value);
+    if (!date) return 'Jadwal belum tersedia';
+
+    const current = new Date();
+    const today = new Date(
+        current.getFullYear(),
+        current.getMonth(),
+        current.getDate(),
+    );
+    const taskDay = new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+    );
+    const dayDifference = Math.round(
+        (taskDay.getTime() - today.getTime()) / 86400000,
+    );
+    const time = new Intl.DateTimeFormat('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    }).format(date);
+
+    if (dayDifference === 0) return `Hari ini · ${time}`;
+    if (dayDifference === 1) return `Besok · ${time}`;
+
+    return `${new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+    }).format(date)} · ${time}`;
+}
+
+function durationLabel(task: RecommendedTask): string {
+    const start = parseTaskDate(task.startsAt);
+    const end = parseTaskDate(task.endsAt);
+    if (!start || !end || end.getTime() <= start.getTime()) {
+        return 'Durasi belum ada';
+    }
+
+    const hours = (end.getTime() - start.getTime()) / 3600000;
+    return `${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(hours)} jam`;
+}
+
 function getGreeting(): string {
     const hour = new Date().getHours();
     if (hour < 11) return 'Selamat pagi';
@@ -91,30 +219,21 @@ function getGreeting(): string {
 }
 
 function getCategoryHeaderColor(category: string | null): string {
-    const normalized = (category ?? '').trim().toLowerCase();
-
-    switch (normalized) {
-        case 'katering':
-            return 'bg-[#FEF6DC]';
-
-        case 'kuliner':
-            return 'bg-[#FCE8E6]';
-
-        case 'retail':
-            return 'bg-[#ECEBFE]';
-
-        case 'administrasi':
-            return 'bg-[#E5F0FF]';
-
-        case 'logistik':
-            return 'bg-[#E6F7F1]';
-
-        case 'lainnya':
-            return 'bg-[#EEF3FA]';
-
-        default:
-            return 'bg-[#EEF3FA]';
-    }
+    const text = (category ?? '').toLowerCase();
+    if (text.includes('katering') || text.includes('catering'))
+        return 'bg-[#fff6d5]';
+    if (text.includes('kuliner') || text.includes('makanan'))
+        return 'bg-[#ffe8d9]';
+    if (text.includes('retail') || text.includes('toko')) return 'bg-[#eeedff]';
+    if (text.includes('administrasi') || text.includes('admin'))
+        return 'bg-[#e3efff]';
+    if (
+        text.includes('logistik') ||
+        text.includes('kurir') ||
+        text.includes('packing')
+    )
+        return 'bg-[#e5f4ed]';
+    return 'bg-[#eff3fc]';
 }
 
 function getTaskAction(task: RecommendedTask): {
@@ -171,23 +290,57 @@ export default function WorkerDashboard({
     const user = auth.user;
 
     const [searchQuery, setSearchQuery] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('Semua');
-    const [savedTaskIds, setSavedTaskIds] = useState<number[]>([]);
+    const [selectedCategory, setSelectedCategory] = useState<Category>('Semua');
+    const [savedTaskIds, setSavedTaskIds] = useState<number[]>(readFavoriteIds);
+    const [pinnedFavoriteIds, setPinnedFavoriteIds] =
+        useState<number[]>(readFavoriteIds);
+
+    useEffect(() => {
+        const syncFavorites = () => {
+            const ids = readFavoriteIds();
+            setSavedTaskIds(ids);
+            setPinnedFavoriteIds(ids);
+        };
+
+        syncFavorites();
+        window.addEventListener('storage', syncFavorites);
+        return () => window.removeEventListener('storage', syncFavorites);
+    }, []);
 
     const toggleSaveTask = (id: number) => {
-        setSavedTaskIds((prev) =>
-            prev.includes(id)
+        setSavedTaskIds((prev) => {
+            const next = prev.includes(id)
                 ? prev.filter((item) => item !== id)
-                : [...prev, id],
-        );
+                : [...prev, id];
+            try {
+                localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+            } catch {
+                // Abaikan jika storage tidak tersedia
+            }
+            if (!next.includes(id)) {
+                setPinnedFavoriteIds((pinned) =>
+                    pinned.filter((item) => item !== id),
+                );
+            }
+            return next;
+        });
     };
 
-    const filteredTasks = useMemo(() => {
+    const availableTasks = useMemo(() => {
         return recommendedTasks.filter((task) => {
-            const matchesCategory =
-                selectedCategory === 'Semua' ||
-                (task.category ?? '').toLowerCase() ===
-                    selectedCategory.toLowerCase();
+            const quota = Number(task.workerQuota ?? 0);
+            const accepted = Number(task.acceptedCount ?? 0);
+            const remaining = Number(task.remainingQuota ?? quota - accepted);
+            return task.isFull !== true && quota > 0 && remaining > 0;
+        });
+    }, [recommendedTasks]);
+
+    const filteredTasks = useMemo(() => {
+        const matched = availableTasks.filter((task) => {
+            const matchesCategory = categoryMatches(
+                task.category,
+                selectedCategory,
+            );
 
             const q = searchQuery.trim().toLowerCase();
             const matchesSearch =
@@ -198,7 +351,18 @@ export default function WorkerDashboard({
 
             return matchesCategory && matchesSearch;
         });
-    }, [recommendedTasks, selectedCategory, searchQuery]);
+
+        return [...matched].sort((a, b) => {
+            const aPinned = pinnedFavoriteIds.includes(a.id) ? 1 : 0;
+            const bPinned = pinnedFavoriteIds.includes(b.id) ? 1 : 0;
+            return bPinned - aPinned;
+        });
+    }, [availableTasks, selectedCategory, searchQuery, pinnedFavoriteIds]);
+
+    const displayedTasks = useMemo(
+        () => filteredTasks.slice(0, 8),
+        [filteredTasks],
+    );
 
     return (
         <>
@@ -220,7 +384,7 @@ export default function WorkerDashboard({
                         <p className="mt-1.5 text-[13px] text-[#6E829F]">
                             Ada{' '}
                             <span className="font-bold text-slate-900">
-                                {recommendedTasks.length} tugas baru
+                                {availableTasks.length} tugas baru
                             </span>{' '}
                             di sekitar Anda hari ini.
                         </p>
@@ -330,7 +494,7 @@ export default function WorkerDashboard({
                                         <span className="font-semibold text-slate-700">
                                             {activeTask.businessName}
                                         </span>{' '}
-                                        • {activeTask.locationAddress}
+                                        - {activeTask.locationAddress}
                                     </p>
                                 </div>
                             </div>
@@ -424,21 +588,11 @@ export default function WorkerDashboard({
                                     </button>
                                 );
                             })}
-
-                            <div className="ml-1 inline-flex items-center gap-1.5 px-2 text-xs text-slate-500">
-                                <MapPin className="size-3.5 text-slate-400" />
-                                <span>
-                                    Radius{' '}
-                                    <strong className="text-slate-800">
-                                        5 km
-                                    </strong>
-                                </span>
-                            </div>
                         </div>
                     </div>
 
-                    {/* GRID KARTU LOWONGAN */}
-                    {filteredTasks.length === 0 ? (
+                    {/* GRID KARTU LOWONGAN (4 KOLOM SAMA SEPERTI CARI TUGAS & LAMAR) */}
+                    {displayedTasks.length === 0 ? (
                         <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
                             <div className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
                                 <Search className="size-5" />
@@ -453,28 +607,41 @@ export default function WorkerDashboard({
                             </p>
                         </div>
                     ) : (
-                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                            {filteredTasks.map((task) => {
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            {displayedTasks.map((task) => {
                                 const isSaved = savedTaskIds.includes(task.id);
-                                const initialLetter =
-                                    task.businessName
-                                        .trim()[0]
-                                        ?.toUpperCase() ?? 'U';
+                                const initials = getBusinessInitials(
+                                    task.businessName,
+                                );
                                 const action = getTaskAction(task);
+                                const accepted = Math.max(
+                                    0,
+                                    Number(task.acceptedCount ?? 0),
+                                );
+                                const quota = Math.max(
+                                    0,
+                                    Number(task.workerQuota ?? 0),
+                                );
+                                const remaining = Math.max(
+                                    0,
+                                    Number(
+                                        task.remainingQuota ?? quota - accepted,
+                                    ),
+                                );
 
                                 return (
                                     <article
                                         key={task.id}
-                                        className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#1E4479]/40 hover:shadow-md"
+                                        className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#dce5f1] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:shadow-md"
                                     >
                                         {/* HEADER WARNA KATEGORI */}
                                         <div
-                                            className={`flex items-center justify-between px-4 pt-3 pb-7 ${getCategoryHeaderColor(
+                                            className={`flex h-[70px] items-start justify-between px-3 py-3 ${getCategoryHeaderColor(
                                                 task.category,
                                             )}`}
                                         >
-                                            <span className="rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-700 shadow-2xs">
-                                                {task.category || 'Umum'}
+                                            <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-[#263852]">
+                                                {task.category || 'Lainnya'}
                                             </span>
 
                                             <button
@@ -482,11 +649,16 @@ export default function WorkerDashboard({
                                                 onClick={() =>
                                                     toggleSaveTask(task.id)
                                                 }
-                                                aria-label="Simpan tugas"
-                                                className="flex size-8 items-center justify-center rounded-full bg-white/95 text-slate-500 shadow-2xs transition hover:text-rose-500"
+                                                aria-label={
+                                                    isSaved
+                                                        ? 'Hapus dari favorit'
+                                                        : 'Simpan tugas ke favorit'
+                                                }
+                                                aria-pressed={isSaved}
+                                                className="rounded-full border border-white/80 bg-white/90 p-1.5 text-[#7890b2] transition hover:text-[#21477f]"
                                             >
                                                 <Heart
-                                                    className={`size-4 ${
+                                                    className={`size-[18px] ${
                                                         isSaved
                                                             ? 'fill-rose-500 text-rose-500'
                                                             : ''
@@ -496,17 +668,17 @@ export default function WorkerDashboard({
                                         </div>
 
                                         {/* BODY KARTU */}
-                                        <div className="flex flex-1 flex-col px-4 pt-4 pb-4">
-                                            {/* IDENTITAS UMKM */}
-                                            <div className="flex items-center gap-3">
-                                                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#0D254C] text-xs font-bold text-white">
-                                                    {initialLetter}
-                                                </div>
-                                                <div>
-                                                    <p className="text-xs font-bold text-slate-900">
+                                        <div className="flex flex-1 flex-col px-4 pt-4 pb-3">
+                                            {/* IDENTITAS UMKM (2 HURUF INISIAL) */}
+                                            <div className="flex items-center gap-2.5">
+                                                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#102747] text-[11px] font-bold text-white">
+                                                    {initials}
+                                                </span>
+                                                <div className="min-w-0">
+                                                    <p className="line-clamp-2 text-xs font-bold text-[#172c4b]">
                                                         {task.businessName}
                                                     </p>
-                                                    <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1E4479]">
+                                                    <p className="mt-0.5 flex items-center gap-1 text-[10px] text-[#21477f]">
                                                         <ShieldCheck className="size-3" />
                                                         Terverifikasi
                                                     </p>
@@ -514,58 +686,66 @@ export default function WorkerDashboard({
                                             </div>
 
                                             {/* JUDUL TUGAS */}
-                                            <h3 className="mt-3.5 line-clamp-2 text-sm font-semibold text-[#13294D]">
+                                            <h3 className="mt-4 line-clamp-2 min-h-[46px] text-[15px] leading-snug font-medium text-[#152943]">
                                                 {task.title}
                                             </h3>
 
-                                            {/* META LOKASI & KUOTA */}
-                                            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
-                                                <span className="inline-flex items-center gap-1">
-                                                    <MapPin className="size-3.5 text-slate-400" />
-                                                    <span className="line-clamp-1 max-w-[140px]">
-                                                        {task.locationAddress ||
-                                                            'Lokasi dekat Anda'}
-                                                    </span>
+                                            {/* META LOKASI, JADWAL & DURASI KERJA */}
+                                            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-[11px] text-[#8294af]">
+                                                <span
+                                                    className="inline-flex items-center gap-1"
+                                                    title={
+                                                        task.locationAddress ??
+                                                        undefined
+                                                    }
+                                                >
+                                                    <MapPin className="size-3.5 shrink-0" />
+                                                    {task.locationAddress
+                                                        ? task.locationAddress
+                                                              .length > 22
+                                                            ? `${task.locationAddress.slice(0, 20)}…`
+                                                            : task.locationAddress
+                                                        : 'Alamat belum ada'}
                                                 </span>
                                                 <span className="inline-flex items-center gap-1">
-                                                    <Calendar className="size-3.5 text-slate-400" />
-                                                    Jadwal fleksibel
+                                                    <Clock3 className="size-3.5 shrink-0" />
+                                                    {shortSchedule(
+                                                        task.startsAt,
+                                                    )}
+                                                </span>
+                                                <span className="inline-flex items-center gap-1">
+                                                    <BriefcaseBusiness className="size-3.5 shrink-0" />
+                                                    {durationLabel(task)}
                                                 </span>
                                             </div>
 
                                             {/* UPAH & TOMBOL AKSI */}
-                                            <div className="mt-5 border-t border-slate-100 pt-4">
-                                                <div className="flex items-baseline justify-between">
-                                                    <div>
-                                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                                                            UPAH BERSIH
-                                                        </p>
-                                                        <p className="mt-0.5 text-base font-bold text-[#21477F]">
-                                                            {task.wageAmount ===
-                                                            null
-                                                                ? 'Kesepakatan'
-                                                                : formatRupiah(
-                                                                      task.wageAmount,
-                                                                  )}{' '}
-                                                            <span className="text-xs font-normal text-slate-400">
-                                                                / tugas
-                                                            </span>
-                                                        </p>
-                                                    </div>
-
-                                                    <span className="text-xs font-medium text-slate-400">
-                                                        {task.workerQuota ?? 1}{' '}
+                                            <div className="mt-4 border-t border-[#e6ebf2] pt-3">
+                                                <p className="text-[10px] tracking-wide text-[#97a6bd]">
+                                                    UPAH BERSIH
+                                                </p>
+                                                <div className="mt-1 flex flex-wrap items-end justify-between gap-2">
+                                                    <p className="text-[18px] font-bold tracking-tight text-[#21477f]">
+                                                        {task.wageAmount ===
+                                                        null
+                                                            ? 'Belum ditentukan'
+                                                            : formatRupiah(
+                                                                  task.wageAmount,
+                                                              )}
+                                                    </p>
+                                                    <p className="text-[10px] text-[#7f90aa]">
+                                                        {remaining} dari {quota}{' '}
                                                         slot
-                                                    </span>
+                                                    </p>
                                                 </div>
-
-                                                <Link
-                                                    href={action.href}
-                                                    className={`mt-3.5 flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-xs font-semibold transition ${action.className}`}
-                                                >
-                                                    {action.label}
-                                                </Link>
                                             </div>
+
+                                            <Link
+                                                href={action.href}
+                                                className={`mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl px-3 text-sm font-semibold transition ${action.className}`}
+                                            >
+                                                {action.label}
+                                            </Link>
                                         </div>
                                     </article>
                                 );

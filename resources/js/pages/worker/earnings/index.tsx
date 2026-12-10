@@ -118,7 +118,7 @@ export default function WorkerEarningsIndex({
 
     return (
         <>
-            <Head title="Pendapatan Saya - KarsaNursa" />
+            <Head title="Pendapatan Saya" />
 
             <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
                 {/* 1. HEADER LEDGER UPAH */}
@@ -146,28 +146,7 @@ export default function WorkerEarningsIndex({
                     </button>
                 </section>
 
-                {/* 2. BANNER 100% UPAH */}
-                <section className="flex flex-col justify-between gap-3 rounded-2xl border border-[#CBE7EA] bg-[#F2FAFB] px-5 py-4 sm:flex-row sm:items-center">
-                    <div className="flex items-start gap-3.5 sm:items-center">
-                        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#1E4479] sm:mt-0" />
-                        <div>
-                            <p className="text-sm font-bold text-slate-900">
-                                100% upah adalah hak Anda
-                            </p>
-                            <p className="mt-0.5 text-xs text-slate-500">
-                                KarsaNusa tidak memotong pendapatan pekerja.
-                                Ledger ini adalah pencatatan transparan, bukan
-                                payment gateway.
-                            </p>
-                        </div>
-                    </div>
-
-                    <span className="self-start rounded-full bg-[#DCF0F2] px-3.5 py-1 text-xs font-bold text-[#186A66] sm:self-center">
-                        Zero Hidden Fee
-                    </span>
-                </section>
-
-                {/* 3. TIGA KARTU RINGKASAN PENDAPATAN */}
+                {/* 2. TIGA KARTU RINGKASAN PENDAPATAN */}
                 <section className="grid gap-4 md:grid-cols-3">
                     {/* PENDAPATAN TERSEDIA (NAVY) */}
                     <div className="flex items-center gap-4 rounded-2xl bg-[#0D254C] p-6 text-white shadow-sm">
@@ -439,11 +418,10 @@ export default function WorkerEarningsIndex({
                         <div className="mt-5 flex justify-end gap-2.5 border-t border-slate-200 pt-4">
                             <a
                                 href={proofModalRow.adminDisbursementProofUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                download={`bukti-transfer-${proofModalRow.id}`}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
-                                Buka di Tab Baru
+                                Download
                             </a>
                             <button
                                 type="button"

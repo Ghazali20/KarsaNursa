@@ -320,6 +320,12 @@ class TaskApplicationController extends Controller
             403
         );
 
+        if ($application->checked_in_at === null) {
+            throw ValidationException::withMessages([
+                'proof_photo' => 'Anda harus melakukan Check-in terlebih dahulu sebelum mengirim bukti penyelesaian tugas.',
+            ]);
+        }
+
         $validated = $request->validate([
             'proof_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
             'activity_notes' => ['nullable', 'string', 'max:1000'],

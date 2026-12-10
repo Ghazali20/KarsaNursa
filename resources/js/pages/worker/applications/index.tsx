@@ -420,7 +420,7 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
 
     return (
         <>
-            <Head title="Tugas Aktif - KarsaNursa" />
+            <Head title="Tugas Aktif" />
 
             <main className="mx-auto w-full max-w-7xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
                 {/* HEADER HALAMAN */}
@@ -720,6 +720,17 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                     </span>
                                 </div>
 
+                                {!activeApplication.checkedInAt && (
+                                    <div
+                                        role="alert"
+                                        className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900"
+                                    >
+                                        Lakukan Check-in terlebih dahulu sebelum
+                                        mengunggah dan mengirim bukti
+                                        penyelesaian tugas.
+                                    </div>
+                                )}
+
                                 {/* UPLOAD FOTO HASIL KERJA */}
                                 <div>
                                     <label className="mb-2 block text-xs font-bold text-slate-700">
@@ -730,6 +741,9 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                         ref={fileInputRef}
                                         type="file"
                                         accept="image/png,image/jpeg,image/jpg"
+                                        disabled={
+                                            !activeApplication.checkedInAt
+                                        }
                                         onChange={handleFileChange}
                                         className="hidden"
                                     />
@@ -748,8 +762,11 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                                 </span>
                                                 <button
                                                     type="button"
+                                                    disabled={
+                                                        !activeApplication.checkedInAt
+                                                    }
                                                     onClick={handleRemoveFile}
-                                                    className="inline-flex items-center gap-1 font-semibold text-rose-600 hover:underline"
+                                                    className="inline-flex items-center gap-1 font-semibold text-rose-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                                                 >
                                                     <Trash2 className="size-3.5" />
                                                     Ganti Foto
@@ -759,10 +776,13 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                     ) : (
                                         <button
                                             type="button"
+                                            disabled={
+                                                !activeApplication.checkedInAt
+                                            }
                                             onClick={() =>
                                                 fileInputRef.current?.click()
                                             }
-                                            className="flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#BBD4F5] bg-[#F4F8FE] px-6 py-10 text-center transition hover:border-[#1E4479] hover:bg-[#EAF2FD]"
+                                            className="flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#BBD4F5] bg-[#F4F8FE] px-6 py-10 text-center transition hover:border-[#1E4479] hover:bg-[#EAF2FD] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:opacity-60"
                                         >
                                             <ImagePlus className="size-6 text-[#1E4479]" />
                                             <p className="mt-2.5 text-sm font-bold text-slate-800">
@@ -787,11 +807,14 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                         id="activityNotes"
                                         rows={4}
                                         value={activityNotes}
+                                        disabled={
+                                            !activeApplication.checkedInAt
+                                        }
                                         onChange={(e) =>
                                             setActivityNotes(e.target.value)
                                         }
                                         placeholder="Contoh: Menyelesaikan packing 100 kotak dan membantu pengecekan pesanan..."
-                                        className="w-full rounded-2xl border border-slate-200 bg-white p-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#1E4479] focus:ring-2 focus:ring-[#1E4479]/15 focus:outline-none"
+                                        className="w-full rounded-2xl border border-slate-200 bg-white p-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#1E4479] focus:ring-2 focus:ring-[#1E4479]/15 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                                     />
                                 </div>
                             </div>
@@ -859,14 +882,23 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
                                     );
                                 })()}
 
-                                <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
+                                <label
+                                    className={`flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600 ${
+                                        activeApplication.checkedInAt
+                                            ? 'cursor-pointer'
+                                            : 'cursor-not-allowed opacity-60'
+                                    }`}
+                                >
                                     <input
                                         type="checkbox"
                                         checked={isConfirmed}
+                                        disabled={
+                                            !activeApplication.checkedInAt
+                                        }
                                         onChange={(e) =>
                                             setIsConfirmed(e.target.checked)
                                         }
-                                        className="size-4 rounded border-slate-300 text-[#1E4479] focus:ring-[#1E4479]"
+                                        className="size-4 rounded border-slate-300 text-[#1E4479] focus:ring-[#1E4479] disabled:cursor-not-allowed"
                                     />
                                     <span>
                                         Saya memastikan informasi dan bukti yang
@@ -894,8 +926,11 @@ export default function WorkerApplicationsIndex({ applications }: Props) {
 
                                 <button
                                     type="submit"
-                                    disabled={submittingProof}
-                                    className="w-full rounded-xl bg-[#1E4479] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#163561] disabled:opacity-60"
+                                    disabled={
+                                        submittingProof ||
+                                        !activeApplication.checkedInAt
+                                    }
+                                    className="w-full rounded-xl bg-[#1E4479] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#163561] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
                                 >
                                     {submittingProof
                                         ? 'Mengirim Bukti...'

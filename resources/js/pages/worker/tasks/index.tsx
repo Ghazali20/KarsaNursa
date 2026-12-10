@@ -133,37 +133,20 @@ function categoryMatches(value: string | null, selected: Category): boolean {
     if (selected === 'Semua') return true;
     const text = (value ?? '').trim().toLowerCase();
 
-    if (selected === 'Lainnya') {
-        const knownKeywords = [
-            'katering',
-            'catering',
-            'kuliner',
-            'makanan',
-            'retail',
-            'toko',
-            'kelontong',
-            'administrasi',
-            'admin',
-            'gudang',
-            'logistik',
-            'kurir',
-            'pengiriman',
-            'packing',
-        ];
-        return (
-            text === '' ||
-            text.includes('lainnya') ||
-            !knownKeywords.some((keyword) => text.includes(keyword))
-        );
-    }
-
     const aliases: Record<Exclude<Category, 'Semua' | 'Lainnya'>, string[]> = {
         Katering: ['katering', 'catering'],
         Kuliner: ['kuliner', 'makanan', 'minuman', 'dapur'],
         Retail: ['retail', 'toko', 'kelontong', 'kasir'],
-        Administrasi: ['administrasi', 'admin', 'data', 'gudang'],
+        Administrasi: ['administrasi', 'admin', 'data'],
         Logistik: ['logistik', 'kurir', 'pengiriman', 'antar', 'packing'],
     };
+
+    if (selected === 'Lainnya') {
+        const matchesMainCategory = Object.values(aliases).some((keywords) =>
+            keywords.some((keyword) => text.includes(keyword)),
+        );
+        return text === '' || text.includes('lainnya') || !matchesMainCategory;
+    }
 
     return aliases[selected].some((name) => text.includes(name));
 }
@@ -233,7 +216,36 @@ export default function WorkerTasksIndex({ tasks }: Props) {
     const [category, setCategory] = useState<Category>('Semua');
     const [sort, setSort] = useState<SortOption>('newest');
     const [showFilters, setShowFilters] = useState(false);
-    const [savedIds, setSavedIds] = useState<number[]>([]);
+    const [savedIds, setSavedIds] = useState<number[]>(() => {
+        try {
+            const stored = JSON.parse(
+                localStorage.getItem(FAVORITES_KEY) ?? '[]',
+            ) as unknown;
+            if (Array.isArray(stored)) {
+                return stored.filter(
+                    (id): id is number => typeof id === 'number',
+                );
+            }
+        } catch {
+            // Browser dapat menolak akses storage; daftar tugas tetap berfungsi.
+        }
+        return [];
+    });
+    const [pinnedFavoriteIds, setPinnedFavoriteIds] = useState<number[]>(() => {
+        try {
+            const stored = JSON.parse(
+                localStorage.getItem(FAVORITES_KEY) ?? '[]',
+            ) as unknown;
+            if (Array.isArray(stored)) {
+                return stored.filter(
+                    (id): id is number => typeof id === 'number',
+                );
+            }
+        } catch {
+            // Browser dapat menolak akses storage.
+        }
+        return [];
+    });
     const [location, setLocation] = useState<Location | null>(null);
     const [locationError, setLocationError] = useState<string | null>(null);
     const [requestingLocation, setRequestingLocation] = useState(false);
@@ -246,9 +258,11 @@ export default function WorkerTasksIndex({ tasks }: Props) {
                 localStorage.getItem(FAVORITES_KEY) ?? '[]',
             ) as unknown;
             if (Array.isArray(stored)) {
-                setSavedIds(
-                    stored.filter((id): id is number => typeof id === 'number'),
+                const validIds = stored.filter(
+                    (id): id is number => typeof id === 'number',
                 );
+                setSavedIds(validIds);
+                setPinnedFavoriteIds(validIds);
             }
         } catch {
             // Browser dapat menolak akses storage; daftar tugas tetap berfungsi.
@@ -264,6 +278,11 @@ export default function WorkerTasksIndex({ tasks }: Props) {
                 localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
             } catch {
                 // Favorit hanya tersimpan untuk sesi ini jika storage tidak tersedia.
+            }
+            if (!next.includes(id)) {
+                setPinnedFavoriteIds((pinned) =>
+                    pinned.filter((value) => value !== id),
+                );
             }
             return next;
         });
@@ -347,6 +366,10 @@ export default function WorkerTasksIndex({ tasks }: Props) {
         });
 
         result.sort((a, b) => {
+            const aPinned = pinnedFavoriteIds.includes(a.id) ? 1 : 0;
+            const bPinned = pinnedFavoriteIds.includes(b.id) ? 1 : 0;
+            if (aPinned !== bPinned) return bPinned - aPinned;
+
             if (sort === 'wage-high')
                 return (b.wageAmount ?? 0) - (a.wageAmount ?? 0);
             if (sort === 'wage-low')
@@ -376,6 +399,7 @@ export default function WorkerTasksIndex({ tasks }: Props) {
         location,
         radius,
         sort,
+        pinnedFavoriteIds,
     ]);
 
     function clearFilters() {
@@ -388,7 +412,7 @@ export default function WorkerTasksIndex({ tasks }: Props) {
 
     return (
         <>
-            <Head title="Cari Tugas & Lamar - KarsaNursa" />
+            <Head title="Cari Tugas & Lamar" />
             {/* Sidebar dan header Worker tetap menggunakan layout project. */}
             <main className="min-h-[calc(100svh-80px)] bg-[#f7f9fc] px-4 py-8 sm:px-6 xl:px-8">
                 <div className="mx-auto max-w-[1440px] space-y-6">
@@ -726,9 +750,6 @@ export default function WorkerTasksIndex({ tasks }: Props) {
                                                             : rupiah.format(
                                                                   task.wageAmount,
                                                               )}
-                                                        <span className="ml-1 text-[10px] font-normal text-[#9aabc0]">
-                                                            /tugas
-                                                        </span>
                                                     </p>
                                                     <p className="text-[10px] text-[#7f90aa]">
                                                         {remaining} dari {quota}{' '}

@@ -153,7 +153,7 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
 
     return (
         <>
-            <Head title="Riwayat Kerja Terverifikasi - KarsaNursa" />
+            <Head title="Riwayat Kerja" />
 
             <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
                 {/* 1. HEADER PORTOFOLIO DIGITAL */}
@@ -163,7 +163,7 @@ export default function WorkerHistoryIndex({ profile, histories }: Props) {
                             PORTOFOLIO DIGITAL
                         </p>
                         <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                            Riwayat kerja terverifikasi
+                            Riwayat kerja
                         </h1>
                         <p className="mt-1 text-sm text-slate-500">
                             Rekam jejak profesional yang dapat dilihat oleh UMKM

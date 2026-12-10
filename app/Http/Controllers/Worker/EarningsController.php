@@ -54,15 +54,17 @@ class EarningsController extends Controller
             })
             ->sum(fn (TaskApplication $app): int => (int) ($app->payment->amount ?? $app->task->wage_amount ?? 0));
 
-        $totalMinutes = $applications->sum(function (TaskApplication $app): int {
-            if ($app->checked_in_at !== null && $app->checked_out_at !== null) {
-                $minutes = $app->checked_in_at->diffInMinutes($app->checked_out_at);
+        $totalMinutes = $applications
+            ->filter(fn (TaskApplication $app): bool => in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true))
+            ->sum(function (TaskApplication $app): int {
+                if ($app->checked_in_at !== null && $app->checked_out_at !== null) {
+                    $minutes = $app->checked_in_at->diffInMinutes($app->checked_out_at);
 
-                return max(60, (int) $minutes);
-            }
+                    return max(1, (int) $minutes);
+                }
 
-            return in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true) ? 240 : 0;
-        });
+                return 240;
+            });
 
         $completedCount = $applications
             ->filter(fn (TaskApplication $app): bool => in_array($app->payment?->status, TaskPaymentStatus::settledValues(), true))

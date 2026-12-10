@@ -33,9 +33,13 @@ class DashboardController extends Controller
                     'approved'
                 );
             })
+            ->withCount([
+                'applications as accepted_count' => function ($query): void {
+                    $query->where('status', TaskApplicationStatus::Accepted->value);
+                },
+            ])
             ->with('business')
             ->latest('published_at')
-            ->limit(4)
             ->get();
 
         $applicationsByTaskId = TaskApplication::query()
@@ -48,6 +52,9 @@ class DashboardController extends Controller
             ->map(function (Task $task) use ($applicationsByTaskId): array {
                 $application = $applicationsByTaskId->get($task->id);
                 $applicationStatus = $application?->status;
+                $quota = (int) ($task->worker_quota ?? 0);
+                $accepted = (int) ($task->accepted_count ?? 0);
+                $remaining = max(0, $quota - $accepted);
 
                 return [
                     'id' => $task->id,
@@ -58,7 +65,12 @@ class DashboardController extends Controller
                     'wageAmount' => $task->wage_amount === null
                         ? null
                         : (int) $task->wage_amount,
-                    'workerQuota' => $task->worker_quota,
+                    'workerQuota' => $quota,
+                    'acceptedCount' => $accepted,
+                    'remainingQuota' => $remaining,
+                    'isFull' => $quota > 0 && $remaining === 0,
+                    'startsAt' => $task->starts_at?->format('d/m/Y H:i'),
+                    'endsAt' => $task->ends_at?->format('d/m/Y H:i'),
                     'applicationStatus' => $applicationStatus,
                 ];
             })
