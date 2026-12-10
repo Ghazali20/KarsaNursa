@@ -1,10 +1,13 @@
 import { Head } from '@inertiajs/react';
 import {
     CheckCircle2,
+    ClipboardCheck,
+    Flag,
     History,
     Search,
     ShieldAlert,
     ShieldCheck,
+    Wallet,
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -53,27 +56,43 @@ type CategoryFilter =
     | 'dispute'
     | 'system';
 
-function timeBadgeClass(category: LogCategory): string {
-    if (category === 'verification' || category === 'dispute') {
-        return 'bg-amber-50 text-amber-800';
+const CATEGORY_VISUALS: Record<
+    LogCategory,
+    {
+        badgeClass: string;
+        iconWrapperClass: string;
+        icon: typeof History;
     }
-    if (category === 'ledger') {
-        return 'bg-sky-100 text-sky-800';
-    }
-    return 'bg-slate-100 text-slate-700';
-}
+> = {
+    ledger: {
+        badgeClass: 'border border-emerald-200 bg-emerald-50 text-emerald-700',
+        iconWrapperClass: 'bg-emerald-50 text-emerald-600',
+        icon: Wallet,
+    },
+    moderation: {
+        badgeClass: 'border border-[#B6E2EC] bg-[#D8F1F6] text-[#173765]',
+        iconWrapperClass: 'bg-[#D8F1F6] text-[#173765]',
+        icon: ClipboardCheck,
+    },
+    verification: {
+        badgeClass: 'border border-indigo-200 bg-indigo-50 text-indigo-700',
+        iconWrapperClass: 'bg-indigo-50 text-indigo-600',
+        icon: ShieldCheck,
+    },
+    dispute: {
+        badgeClass: 'border border-[#D98A48]/25 bg-[#FFF4E8] text-[#D98A48]',
+        iconWrapperClass: 'bg-[#FFF4E8] text-[#D98A48]',
+        icon: Flag,
+    },
+    system: {
+        badgeClass: 'border border-slate-200 bg-slate-100 text-slate-600',
+        iconWrapperClass: 'bg-slate-100 text-slate-500',
+        icon: History,
+    },
+};
 
-function categoryBadgeClass(category: LogCategory): string {
-    if (category === 'verification') {
-        return 'bg-amber-50 text-amber-800';
-    }
-    if (category === 'dispute') {
-        return 'bg-rose-50 text-rose-700';
-    }
-    if (category === 'ledger') {
-        return 'bg-sky-100 text-sky-800';
-    }
-    return 'bg-slate-100 text-slate-700';
+function getCategoryVisual(category: LogCategory) {
+    return CATEGORY_VISUALS[category] ?? CATEGORY_VISUALS.system;
 }
 
 function formatMetadataKey(key: string): string {
@@ -152,7 +171,7 @@ export default function AdminLogsIndex({ stats, logs }: Props) {
 
     return (
         <>
-            <Head title="Log Aktivitas - Admin KarsaNursa" />
+            <Head title="Log Aktivitas" />
             <main className="min-h-[calc(100svh-70px)] w-full bg-[#173B7A] px-4 py-8 text-[#192842] sm:px-6 lg:px-8 lg:py-10">
                 <div className="mx-auto max-w-[1440px] space-y-5">
                     {/* HERO HEADER */}
@@ -263,10 +282,10 @@ export default function AdminLogsIndex({ stats, logs }: Props) {
                         ) : (
                             <div className="divide-y divide-slate-100">
                                 {filteredLogs.map((item) => {
-                                    const highlightIcon =
-                                        item.isSensitive &&
-                                        (item.category === 'verification' ||
-                                            item.category === 'dispute');
+                                    const visual = getCategoryVisual(
+                                        item.category,
+                                    );
+                                    const RowIcon = visual.icon;
 
                                     return (
                                         <div
@@ -275,13 +294,9 @@ export default function AdminLogsIndex({ stats, logs }: Props) {
                                         >
                                             <div className="flex items-center gap-3.5">
                                                 <div
-                                                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
-                                                        highlightIcon
-                                                            ? 'bg-amber-50 text-amber-600'
-                                                            : 'bg-slate-100 text-slate-500'
-                                                    }`}
+                                                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${visual.iconWrapperClass}`}
                                                 >
-                                                    <History className="size-5" />
+                                                    <RowIcon className="size-5" />
                                                 </div>
 
                                                 <div>
@@ -297,9 +312,7 @@ export default function AdminLogsIndex({ stats, logs }: Props) {
 
                                             <div className="flex items-center justify-between gap-4 sm:justify-end">
                                                 <span
-                                                    className={`rounded-full px-3 py-1 text-xs font-semibold ${timeBadgeClass(
-                                                        item.category,
-                                                    )}`}
+                                                    className={`rounded-full px-3 py-1 text-xs font-semibold ${visual.badgeClass}`}
                                                 >
                                                     {item.timeLabel}
                                                 </span>
@@ -335,9 +348,11 @@ export default function AdminLogsIndex({ stats, logs }: Props) {
                                         {selectedLog.logCode}
                                     </span>
                                     <span
-                                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${categoryBadgeClass(
-                                            selectedLog.category,
-                                        )}`}
+                                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                            getCategoryVisual(
+                                                selectedLog.category,
+                                            ).badgeClass
+                                        }`}
                                     >
                                         {selectedLog.categoryLabel}
                                     </span>

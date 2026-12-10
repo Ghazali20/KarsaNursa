@@ -1,6 +1,13 @@
 import { Head, router } from '@inertiajs/react';
-import { Check, Clock3, Search, ShieldCheck, X } from 'lucide-react';
-import { useState } from 'react';
+import {
+    Check,
+    CheckCircle2,
+    Clock3,
+    Search,
+    ShieldCheck,
+    X,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 import TaskReviewModal, { type ReviewTask } from './show';
 
 type RawTask = ReviewTask & {
@@ -29,25 +36,35 @@ type Props = {
     stats?: Stats;
 };
 
-type Filter = 'all' | 'pending' | 'published' | 'rejected' | 'draft';
+type Filter = 'all' | 'pending' | 'published' | 'rejected';
 
 const pendingStatuses = new Set(['submitted', 'pending_review', 'pending']);
+const approvedStatuses = new Set([
+    'published',
+    'approved',
+    'in_progress',
+    'completed',
+    'cancelled',
+]);
 
 function isPending(status: string): boolean {
     return pendingStatuses.has(status);
 }
 
+function isApproved(status: string): boolean {
+    return approvedStatuses.has(status);
+}
+
 function getStatusLabel(status: string): string {
     if (isPending(status)) return 'Menunggu';
-    if (status === 'published') return 'Disetujui';
+    if (isApproved(status)) return 'Disetujui';
     if (status === 'rejected') return 'Ditolak';
-    if (status === 'draft') return 'Draft';
     return status.replaceAll('_', ' ');
 }
 
 function statusClass(status: string): string {
     if (isPending(status)) return 'bg-[#fff1d0] text-[#a55a07]';
-    if (status === 'published') return 'bg-[#e0f6e3] text-[#15803d]';
+    if (isApproved(status)) return 'bg-[#e0f6e3] text-[#15803d]';
     if (status === 'rejected') return 'bg-[#ffe4e6] text-[#be123c]';
     return 'bg-slate-100 text-slate-700';
 }
@@ -76,6 +93,7 @@ function toTask(task: RawTask): ReviewTask {
             task.business?.name ??
             null,
         businessEmail: task.businessEmail ?? task.business?.email ?? null,
+        employerName: task.employerName ?? null,
         createdAt: task.createdAt ?? task.created_at ?? null,
         submittedAt:
             task.submittedAtIso ??
@@ -86,6 +104,7 @@ function toTask(task: RawTask): ReviewTask {
         wage: task.wage ?? task.wage_amount ?? null,
         workerQuota: task.workerQuota ?? task.worker_quota ?? null,
         location: task.location ?? task.address ?? null,
+        attendanceRadiusMeters: task.attendanceRadiusMeters ?? null,
         reviewNotes: task.reviewNotes ?? task.review_notes ?? null,
     };
 }
@@ -104,6 +123,14 @@ export default function AdminTaskIndex({ tasks = [], stats }: Props) {
     const [notice, setNotice] = useState<string | null>(null);
     const [reviewedIds, setReviewedIds] = useState<number[]>([]);
 
+    useEffect(() => {
+        if (!notice) return;
+        const timer = window.setTimeout(() => {
+            setNotice(null);
+        }, 4000);
+        return () => window.clearTimeout(timer);
+    }, [notice]);
+
     const filteredTasks = (() => {
         const keyword = search.trim().toLowerCase();
         return allTasks.filter((task) => {
@@ -111,7 +138,9 @@ export default function AdminTaskIndex({ tasks = [], stats }: Props) {
                 filter === 'all' ||
                 (filter === 'pending'
                     ? isPending(task.status)
-                    : task.status === filter);
+                    : filter === 'published'
+                      ? isApproved(task.status)
+                      : task.status === filter);
             const matchesSearch =
                 !keyword ||
                 [
@@ -222,7 +251,7 @@ export default function AdminTaskIndex({ tasks = [], stats }: Props) {
 
     return (
         <>
-            <Head title="Manajemen Tugas - Admin KarsaNursa" />
+            <Head title="Manajemen Tugas" />
             <main className="min-h-[calc(100svh-70px)] w-full bg-[#21477F] px-4 py-8 text-[#192842] sm:px-6 lg:px-8 lg:py-10">
                 <div className="mx-auto max-w-[1440px] space-y-5">
                     <header>
@@ -264,14 +293,6 @@ export default function AdminTaskIndex({ tasks = [], stats }: Props) {
                         })}
                     </section>
 
-                    {notice && (
-                        <p
-                            role="status"
-                            className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700"
-                        >
-                            {notice}
-                        </p>
-                    )}
                     {error && !rejectingTask && (
                         <p
                             role="alert"
@@ -316,7 +337,6 @@ export default function AdminTaskIndex({ tasks = [], stats }: Props) {
                                     <option value="pending">Menunggu</option>
                                     <option value="published">Disetujui</option>
                                     <option value="rejected">Ditolak</option>
-                                    <option value="draft">Draft</option>
                                 </select>
                             </label>
                         </div>
@@ -604,6 +624,26 @@ export default function AdminTaskIndex({ tasks = [], stats }: Props) {
                             </button>
                         </div>
                     </section>
+                </div>
+            )}
+
+            {notice && (
+                <div
+                    role="status"
+                    className="fixed right-5 bottom-5 z-[120] flex max-w-sm items-start gap-3 rounded-2xl border border-emerald-200 bg-white p-4 text-slate-800 shadow-xl"
+                >
+                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
+                    <p className="flex-1 text-xs leading-relaxed font-medium text-slate-700">
+                        {notice}
+                    </p>
+                    <button
+                        type="button"
+                        aria-label="Tutup notifikasi"
+                        onClick={() => setNotice(null)}
+                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                    >
+                        <X className="size-4" />
+                    </button>
                 </div>
             )}
         </>

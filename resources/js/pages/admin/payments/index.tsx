@@ -108,6 +108,9 @@ export default function AdminPaymentsIndex({ stats, payments }: Props) {
     const [disburseTarget, setDisburseTarget] =
         useState<AdminPaymentItem | null>(null);
 
+    const [disbursementProofModal, setDisbursementProofModal] =
+        useState<AdminPaymentItem | null>(null);
+
     const disburseForm = useForm<{ disbursement_proof: File | null }>({
         disbursement_proof: null,
     });
@@ -241,7 +244,7 @@ export default function AdminPaymentsIndex({ stats, payments }: Props) {
         {
             label: 'Sudah Dicairkan',
             value: `${stats.disbursedCount.toLocaleString('id-ID')} Transaksi`,
-            subtitle: 'Diteruskan ke Worker',
+            subtitle: 'Transfer Worker',
             icon: CheckCircle2,
             iconClass: 'bg-emerald-50 text-emerald-600',
         },
@@ -256,7 +259,7 @@ export default function AdminPaymentsIndex({ stats, payments }: Props) {
 
     return (
         <>
-            <Head title="Validasi Pembayaran - Admin KarsaNursa" />
+            <Head title="Validasi Pembayaran" />
             <main className="min-h-[calc(100svh-70px)] w-full bg-[#173B7A] px-4 py-8 text-[#192842] sm:px-6 lg:px-8 lg:py-10">
                 <div className="mx-auto max-w-[1440px] space-y-5">
                     {/* HERO HEADER */}
@@ -433,16 +436,16 @@ export default function AdminPaymentsIndex({ stats, payments }: Props) {
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-2">
+                                        <div className="flex shrink-0 flex-nowrap items-center gap-2">
                                             {item.employerTransferProofUrl && (
                                                 <button
                                                     type="button"
                                                     onClick={() =>
                                                         openValidateModal(item)
                                                     }
-                                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#173B7A] transition hover:bg-slate-50"
+                                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold whitespace-nowrap text-[#173B7A] transition hover:bg-slate-50"
                                                 >
-                                                    <Eye className="size-3.5" />
+                                                    <Eye className="size-3.5 shrink-0" />
                                                     <span>
                                                         {item.status ===
                                                         'pending_admin_validation'
@@ -460,12 +463,10 @@ export default function AdminPaymentsIndex({ stats, payments }: Props) {
                                                         disburseForm.reset();
                                                         setDisburseTarget(item);
                                                     }}
-                                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#173B7A] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#14356E]"
+                                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#173B7A] px-3.5 py-2 text-xs font-bold whitespace-nowrap text-white shadow-xs transition hover:bg-[#14356E]"
                                                 >
-                                                    <Send className="size-3.5" />
-                                                    <span>
-                                                        Teruskan ke Worker
-                                                    </span>
+                                                    <Send className="size-3.5 shrink-0" />
+                                                    <span>Transfer Worker</span>
                                                 </button>
                                             )}
                                         </div>
@@ -565,20 +566,22 @@ export default function AdminPaymentsIndex({ stats, payments }: Props) {
                             )}
 
                             {validateTarget.adminDisbursementProofUrl && (
-                                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs">
+                                <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs">
                                     <p className="font-bold text-emerald-800">
                                         Bukti Pencairan Admin ke Worker
                                     </p>
-                                    <a
-                                        href={
-                                            validateTarget.adminDisbursementProofUrl
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setDisbursementProofModal(
+                                                validateTarget,
+                                            )
                                         }
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="mt-1 inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
+                                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100/60"
                                     >
-                                        Lihat Bukti Pencairan
-                                    </a>
+                                        <Eye className="size-3.5" />
+                                        <span>Lihat Bukti Pencairan</span>
+                                    </button>
                                 </div>
                             )}
 
@@ -698,15 +701,13 @@ export default function AdminPaymentsIndex({ stats, payments }: Props) {
                             <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4">
                                 <div className="flex items-center gap-2 text-xs font-bold text-[#173B7A]">
                                     <Landmark className="size-4" />
-                                    <span>
-                                        Rekening / E-Wallet Tujuan Worker
-                                    </span>
+                                    <span>Rekening Tujuan Worker</span>
                                 </div>
                                 {disburseTarget.bankName &&
                                 disburseTarget.accountNumber ? (
                                     <div className="mt-2.5 space-y-1 text-xs text-slate-700">
                                         <p>
-                                            Bank / E-Wallet:{' '}
+                                            Bank:{' '}
                                             <strong className="text-[#17233A]">
                                                 {disburseTarget.bankName}
                                             </strong>
@@ -740,7 +741,7 @@ export default function AdminPaymentsIndex({ stats, payments }: Props) {
 
                                 <div className="mt-3 border-t border-sky-200 pt-2.5 text-xs">
                                     <span className="text-slate-600">
-                                        Nominal Upah Bersih Diteruskan:{' '}
+                                        Nominal Upah Bersih Ditransfer:{' '}
                                     </span>
                                     <strong className="text-sm font-extrabold text-[#173B7A]">
                                         {formatRupiah(disburseTarget.amount)}
@@ -810,6 +811,99 @@ export default function AdminPaymentsIndex({ stats, payments }: Props) {
                     </div>
                 </div>
             )}
+
+            {/* MODAL POPUP BUKTI PENCAIRAN ADMIN KE WORKER */}
+            {disbursementProofModal &&
+                disbursementProofModal.adminDisbursementProofUrl && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+                        <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+                            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
+                                <div>
+                                    <span className="font-mono text-xs font-bold text-[#173B7A]">
+                                        {disbursementProofModal.code}
+                                    </span>
+                                    <h3 className="mt-0.5 text-base font-bold text-[#17233A]">
+                                        Bukti Pencairan Admin ke Worker
+                                    </h3>
+                                    <p className="mt-0.5 text-xs text-slate-500">
+                                        {disbursementProofModal.taskTitle} ·{' '}
+                                        {disbursementProofModal.workerName}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setDisbursementProofModal(null)
+                                    }
+                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                                >
+                                    <X className="size-5" />
+                                </button>
+                            </div>
+
+                            <div className="mt-4 space-y-4 text-xs">
+                                <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                                    <div>
+                                        <span className="block text-[10px] font-semibold text-slate-400 uppercase">
+                                            Upah Bersih Diteruskan
+                                        </span>
+                                        <span className="mt-0.5 block text-sm font-extrabold text-emerald-700">
+                                            {formatRupiah(
+                                                disbursementProofModal.amount,
+                                            )}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span className="block text-[10px] font-semibold text-slate-400 uppercase">
+                                            Rekening Tujuan Worker
+                                        </span>
+                                        <span className="mt-0.5 block font-bold text-slate-800">
+                                            {disbursementProofModal.bankName ??
+                                                'BCA'}{' '}
+                                            ·{' '}
+                                            {disbursementProofModal.accountNumber ??
+                                                '-'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                                    {isPdfUrl(
+                                        disbursementProofModal.adminDisbursementProofUrl,
+                                    ) ? (
+                                        <iframe
+                                            src={
+                                                disbursementProofModal.adminDisbursementProofUrl
+                                            }
+                                            title="Bukti Pencairan Admin"
+                                            className="h-72 w-full"
+                                        />
+                                    ) : (
+                                        <img
+                                            src={
+                                                disbursementProofModal.adminDisbursementProofUrl
+                                            }
+                                            alt="Bukti Pencairan Admin"
+                                            className="max-h-72 w-full object-contain"
+                                        />
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="mt-5 flex justify-end border-t border-slate-200 pt-4">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setDisbursementProofModal(null)
+                                    }
+                                    className="cursor-pointer rounded-xl bg-[#173B7A] px-4 py-2 text-xs font-bold text-white hover:bg-[#14356E]"
+                                >
+                                    Tutup
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
         </>
     );
 }

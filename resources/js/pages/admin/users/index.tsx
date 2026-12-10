@@ -265,7 +265,7 @@ export default function AdminUsers({ stats, queue, filters }: Props) {
 
     return (
         <>
-            <Head title="Manajemen Akun - KarsaNursa" />
+            <Head title="Manajemen Akun" />
 
             <main className="min-h-[calc(100svh-70px)] w-full bg-[#21477F] px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
                 <div className="mx-auto max-w-[1440px] space-y-5">

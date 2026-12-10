@@ -51,6 +51,7 @@ class VerificationController extends Controller
                 ->count(),
 
             'tasks' => Task::query()
+                ->where('status', '!=', 'draft')
                 ->count(),
 
             'pendingTasks' => Task::query()
@@ -117,8 +118,9 @@ class VerificationController extends Controller
             ->values()
             ->all();
 
-        // 3. Tiga tugas terbaru.
+        // 3. Tiga tugas terbaru (tidak termasuk draft UMKM).
         $recentTasks = Task::query()
+            ->where('status', '!=', 'draft')
             ->latest()
             ->limit(3)
             ->get([
@@ -226,7 +228,6 @@ class VerificationController extends Controller
         // Filter status akun.
         if ($status === 'approved') {
             $accounts->where('verification_status', 'approved');
-
         } elseif ($status === 'rejected') {
             $accounts->where(function ($query): void {
                 $query->where('verification_status', 'rejected')
@@ -251,7 +252,6 @@ class VerificationController extends Controller
                         );
                     });
             });
-
         } elseif ($status === 'pending') {
             $accounts->where('verification_status', 'pending')
                 ->where(function ($query): void {
@@ -317,9 +317,7 @@ class VerificationController extends Controller
 
                 $documentType = $document === null
                     ? '-'
-                    : match (
-                        strtolower((string) $document->document_type)
-                    ) {
+                    : match (strtolower((string) $document->document_type)) {
                         'ktp' => 'KTP',
                         'ktm' => 'KTM',
                         'nib' => 'NIB',
@@ -504,98 +502,99 @@ class VerificationController extends Controller
         string $decision,
         ?string $notes
     ): void {
-        DB::transaction(function () use (
-            $document,
-            $admin,
-            $decision,
-            $notes
-        ): void {
+        DB::transaction(
+            function () use (
+                $document,
+                $admin,
+                $decision,
+                $notes
+            ): void {
 
-            // 1. Kunci akun pengguna.
-            $owner = User::query()
-                ->lockForUpdate()
-                ->findOrFail($document->user_id);
+                // 1. Kunci akun pengguna.
+                $owner = User::query()
+                    ->lockForUpdate()
+                    ->findOrFail($document->user_id);
 
-            // 2. Validasi role pengguna.
-            abort_unless(
-                in_array(
-                    $owner->role,
-                    ['worker', 'employer'],
-                    true
-                ),
-                403
-            );
+                // 2. Validasi role pengguna.
+                abort_unless(
+                    in_array(
+                        $owner->role,
+                        ['worker', 'employer'],
+                        true
+                    ),
+                    403
+                );
 
-            // 3. Kunci dokumen yang sedang diperiksa.
-            $target = VerificationDocument::query()
-                ->where('user_id', $owner->id)
-                ->lockForUpdate()
-                ->findOrFail($document->id);
-            $oldAccountStatus = $owner->verification_status;
+                // 3. Kunci dokumen yang sedang diperiksa.
+                $target = VerificationDocument::query()
+                    ->where('user_id', $owner->id)
+                    ->lockForUpdate()
+                    ->findOrFail($document->id);
+                $oldAccountStatus = $owner->verification_status;
 
-            // 4. Pastikan dokumen belum diproses.
-            if ($target->status !== 'pending') {
-                throw ValidationException::withMessages([
-                    'document' => 'Dokumen sudah diproses. Muat ulang halaman.',
-                ]);
-            }
+                // 4. Pastikan dokumen belum diproses.
+                if ($target->status !== 'pending') {
+                    throw ValidationException::withMessages([
+                        'document' => 'Dokumen sudah diproses. Muat ulang halaman.',
+                    ]);
+                }
 
-            // 5. Simpan keputusan Admin.
-            $target->status = $decision;
-            $target->review_notes = $notes;
-            $target->reviewed_by = max(0, (int) $admin->id);
-            $target->reviewed_at = now();
+                // 5. Simpan keputusan Admin.
+                $target->status = $decision;
+                $target->review_notes = $notes;
+                $target->reviewed_by = max(0, (int) $admin->id);
+                $target->reviewed_at = now();
 
-            $target->save();
+                $target->save();
 
-            // 6. Jika ditolak, tandai juga status akun pengguna menjadi rejected.
-            if ($decision === 'rejected') {
-                $owner->verification_status = 'rejected';
-                $owner->save();
-            }
-
-            // 7. Aktifkan akun jika semua dokumen sudah disetujui.
-            if (
-                $decision === 'approved'
-                && $owner->verification_status === 'pending'
-            ) {
-                $hasDocuments = $owner
-                    ->verificationDocuments()
-                    ->exists();
-
-                $hasUnapprovedDocuments = $owner
-                    ->verificationDocuments()
-                    ->where('status', '!=', 'approved')
-                    ->exists();
-
-                if (
-                    $hasDocuments
-                    && ! $hasUnapprovedDocuments
-                ) {
-                    $owner->verification_status = 'approved';
-                    $owner->verified_at = now();
+                // 6. Jika ditolak, tandai juga status akun pengguna menjadi rejected.
+                if ($decision === 'rejected') {
+                    $owner->verification_status = 'rejected';
                     $owner->save();
                 }
-            }
 
-            // 8. Catat aktivitas verifikasi dokumen.
-            ActivityLogger::log(
-                $admin,
-                $decision === 'approved'
-                    ? 'document_approved'
-                    : 'document_rejected',
-                "Admin {$admin->name} {$decision} dokumen milik {$owner->name}.",
-                $target,
-                [
-                    'document_status' => 'pending',
-                    'account_verification_status' => $oldAccountStatus,
-                ],
-                [
-                    'document_status' => $target->status,
-                    'account_verification_status' => $owner->verification_status,
-                ]
-            );
-        }
+                // 7. Aktifkan akun jika semua dokumen sudah disetujui.
+                if (
+                    $decision === 'approved'
+                    && $owner->verification_status === 'pending'
+                ) {
+                    $hasDocuments = $owner
+                        ->verificationDocuments()
+                        ->exists();
+
+                    $hasUnapprovedDocuments = $owner
+                        ->verificationDocuments()
+                        ->where('status', '!=', 'approved')
+                        ->exists();
+
+                    if (
+                        $hasDocuments
+                        && ! $hasUnapprovedDocuments
+                    ) {
+                        $owner->verification_status = 'approved';
+                        $owner->verified_at = now();
+                        $owner->save();
+                    }
+                }
+
+                // 8. Catat aktivitas verifikasi dokumen.
+                ActivityLogger::log(
+                    $admin,
+                    $decision === 'approved'
+                        ? 'document_approved'
+                        : 'document_rejected',
+                    "Admin {$admin->name} {$decision} dokumen milik {$owner->name}.",
+                    $target,
+                    [
+                        'document_status' => 'pending',
+                        'account_verification_status' => $oldAccountStatus,
+                    ],
+                    [
+                        'document_status' => $target->status,
+                        'account_verification_status' => $owner->verification_status,
+                    ]
+                );
+            }
         );
     }
 

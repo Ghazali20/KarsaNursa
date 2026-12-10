@@ -225,7 +225,7 @@ export default function AdminReports({ disputes, stats, filters }: Props) {
 
     return (
         <>
-            <Head title="Sengketa & Laporan - Admin KarsaNursa" />
+            <Head title="Sengketa & Laporan" />
 
             <main className="min-h-[calc(100svh-70px)] w-full bg-[#173B7A] px-4 py-8 text-[#192842] sm:px-6 lg:px-8 lg:py-10">
                 <div className="mx-auto max-w-[1440px] space-y-5">

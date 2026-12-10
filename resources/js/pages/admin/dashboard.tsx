@@ -150,7 +150,7 @@ export default function AdminDashboard({
 
     return (
         <>
-            <Head title="Dashboard Admin - KarsaNursa" />
+            <Head title="Dashboard Admin" />
 
             <main className="min-h-[calc(100svh-70px)] w-full bg-[#21477F] px-4 py-8 text-slate-950 sm:px-6 lg:px-8 lg:py-10">
                 <div className="mx-auto max-w-[1440px] space-y-5">

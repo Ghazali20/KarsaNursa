@@ -19,21 +19,32 @@ use Inertia\Response;
 class TaskReviewController extends Controller
 {
     /**
-     * Menampilkan daftar tugas yang pernah diajukan kepada admin.
+     * Daftar status yang bukan merupakan tugas yang telah disetujui admin.
+     * Semua status selain daftar ini (published, in_progress, completed, dll)
+     * otomatis dianggap sudah disetujui dan tetap tampil di riwayat admin.
      *
-     * Data lama tetap dikirim. Properti tambahan mendukung
-     * tampilan Manajemen Tugas dan popup Tinjau Detail.
+     * @return list<string>
+     */
+    private function nonApprovedStatuses(): array
+    {
+        return [
+            TaskStatus::Draft->value,
+            TaskStatus::PendingReview->value,
+            TaskStatus::Rejected->value,
+            'submitted',
+            'pending',
+        ];
+    }
+
+    /**
+     * Menampilkan daftar tugas yang pernah diajukan kepada admin.
      */
     public function index(): Response
     {
-        $reviewableStatuses = [
-            TaskStatus::PendingReview->value,
-            TaskStatus::Published->value,
-            TaskStatus::Rejected->value,
-        ];
+        $nonApprovedStatuses = $this->nonApprovedStatuses();
 
         $tasks = Task::query()
-            ->whereIn('status', $reviewableStatuses)
+            ->where('status', '!=', TaskStatus::Draft->value)
             ->with([
                 'business.user',
                 'reviewer',
@@ -44,18 +55,17 @@ class TaskReviewController extends Controller
             ->latest('submitted_at')
             ->get()
             ->map(fn (Task $task): array => [
-                // ====================================
-                // PROPERTI LAMA
-                // ====================================
-
                 'id' => $task->id,
                 'title' => $task->title,
                 'category' => $task->category,
                 'status' => $task->status,
                 'statusLabel' => TaskStatus::tryFrom($task->status)?->label()
-                    ?? ucfirst($task->status),
+                    ?? ($task->status === 'completed'
+                        ? 'Selesai'
+                        : ucfirst(str_replace('_', ' ', $task->status))),
 
                 'businessName' => $task->business->name,
+                'businessVerificationStatus' => $task->business->user->verification_status,
                 'employerName' => $task->business->user->name,
 
                 'wageAmount' => (int) $task->wage_amount,
@@ -66,10 +76,6 @@ class TaskReviewController extends Controller
 
                 'reviewerName' => $task->reviewer?->name,
                 'adminNote' => $task->admin_note,
-
-                // ====================================
-                // DATA TAMBAHAN UNTUK FIGMA
-                // ====================================
 
                 'description' => $task->description,
                 'requirements' => $task->requirements,
@@ -106,7 +112,7 @@ class TaskReviewController extends Controller
             ->all();
 
         $base = fn () => Task::query()
-            ->whereIn('status', $reviewableStatuses);
+            ->where('status', '!=', TaskStatus::Draft->value);
 
         $pendingReview = $base()
             ->where('status', TaskStatus::PendingReview->value)
@@ -114,29 +120,21 @@ class TaskReviewController extends Controller
 
         return Inertia::render('admin/tasks/index', [
             'stats' => [
-                // ====================================
-                // STATISTIK LAMA
-                // ====================================
-
                 'pendingReview' => $pendingReview,
 
                 'published' => $base()
-                    ->where('status', TaskStatus::Published->value)
+                    ->whereNotIn('status', $nonApprovedStatuses)
                     ->count(),
 
                 'rejected' => $base()
                     ->where('status', TaskStatus::Rejected->value)
                     ->count(),
 
-                // ====================================
-                // STATISTIK BARU UNTUK FIGMA
-                // ====================================
-
                 'pending' => $pendingReview,
                 'pendingTasks' => $pendingReview,
 
                 'approvedToday' => $base()
-                    ->where('status', TaskStatus::Published->value)
+                    ->whereNotIn('status', $nonApprovedStatuses)
                     ->whereDate('reviewed_at', today())
                     ->count(),
 
@@ -152,23 +150,11 @@ class TaskReviewController extends Controller
 
     /**
      * Menampilkan informasi lengkap tugas untuk ditinjau.
-     *
-     * Route lama tetap tersedia.
-     * Popup pada index.tsx dapat menggunakan data yang
-     * sudah dikirim tanpa harus membuka URL terpisah.
      */
     public function show(Task $task): Response
     {
-        abort_unless(
-            in_array(
-                $task->status,
-                [
-                    TaskStatus::PendingReview->value,
-                    TaskStatus::Published->value,
-                    TaskStatus::Rejected->value,
-                ],
-                true,
-            ),
+        abort_if(
+            $task->status === TaskStatus::Draft->value,
             404
         );
 
@@ -179,10 +165,6 @@ class TaskReviewController extends Controller
 
         return Inertia::render('admin/tasks/show', [
             'task' => [
-                // ====================================
-                // PROPERTI LAMA
-                // ====================================
-
                 'id' => $task->id,
                 'title' => $task->title,
                 'category' => $task->category,
@@ -207,9 +189,12 @@ class TaskReviewController extends Controller
                 'status' => $task->status,
 
                 'statusLabel' => TaskStatus::tryFrom($task->status)?->label()
-                    ?? ucfirst($task->status),
+                    ?? ($task->status === 'completed'
+                        ? 'Selesai'
+                        : ucfirst(str_replace('_', ' ', $task->status))),
 
                 'businessName' => $task->business->name,
+                'businessVerificationStatus' => $task->business->user->verification_status,
                 'employerName' => $task->business->user->name,
                 'employerEmail' => $task->business->user->email,
 
@@ -219,10 +204,6 @@ class TaskReviewController extends Controller
 
                 'reviewerName' => $task->reviewer?->name,
                 'adminNote' => $task->admin_note,
-
-                // ====================================
-                // PROPERTI POPUP FIGMA
-                // ====================================
 
                 'businessEmail' => $task->business->user->email,
                 'location' => $task->location_address,
@@ -285,16 +266,11 @@ class TaskReviewController extends Controller
 
     /**
      * Menolak tugas beserta alasan yang dapat dibaca UMKM.
-     *
-     * admin_note tetap menjadi nama utama.
-     * review_notes diterima untuk kompatibilitas
-     * dengan frontend Manajemen Tugas.
      */
     public function reject(
         Request $request,
         Task $task
     ): RedirectResponse {
-        // Kompatibilitas dengan index.tsx Figma.
         if (
             ! $request->exists('admin_note')
             && $request->exists('review_notes')
@@ -304,7 +280,6 @@ class TaskReviewController extends Controller
             ]);
         }
 
-        // Validasi lama tetap dipertahankan.
         $validated = $request->validate([
             'admin_note' => [
                 'required',
@@ -354,8 +329,7 @@ class TaskReviewController extends Controller
     }
 
     /**
-     * Memproses keputusan dengan row lock
-     * untuk mencegah keputusan ganda.
+     * Memproses keputusan dengan row lock untuk mencegah keputusan ganda.
      */
     private function decide(
         Task $task,
@@ -382,7 +356,6 @@ class TaskReviewController extends Controller
                 ]);
             }
 
-            // Simpan status awal sebelum perubahan.
             $oldStatus = $target->status;
 
             $reviewedAt = now();
@@ -393,14 +366,14 @@ class TaskReviewController extends Controller
                 'reviewed_at' => $reviewedAt,
 
                 'published_at' => $decision === TaskStatus::Published
-                        ? $reviewedAt
-                        : null,
+                    ? $reviewedAt
+                    : null,
 
                 'admin_note' => $decision === TaskStatus::Rejected
-                        ? $adminNote
-                        : null,
+                    ? $adminNote
+                    : null,
             ]);
-            // Catat aktivitas moderasi tugas.
+
             ActivityLogger::log(
                 $admin,
                 $decision === TaskStatus::Published
