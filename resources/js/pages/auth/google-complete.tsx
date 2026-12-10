@@ -544,7 +544,7 @@ export default function GoogleComplete({ googleName, googleEmail }: Props) {
                                                 htmlFor="google-account-number"
                                                 className={labelClass}
                                             >
-                                                Nomor Rekening / E-Wallet
+                                                Nomor Rekening
                                             </label>
                                             <input
                                                 id="google-account-number"
@@ -609,7 +609,7 @@ export default function GoogleComplete({ googleName, googleEmail }: Props) {
                                                     );
                                                 }
                                             }}
-                                            placeholder="Nama sesuai buku tabungan / e-wallet"
+                                            placeholder="Nama sesuai buku tabungan"
                                             className={inputClass(
                                                 Boolean(
                                                     errMap.account_holder_name,
@@ -617,9 +617,8 @@ export default function GoogleComplete({ googleName, googleEmail }: Props) {
                                             )}
                                         />
                                         <p className="mt-1 text-[11px] text-slate-500">
-                                            Pastikan nama sesuai
-                                            rekening/e-wallet untuk kelancaran
-                                            pencairan upah.
+                                            Pastikan nama sesuai rekening untuk
+                                            kelancaran pencairan upah.
                                         </p>
                                         <FieldError
                                             message={errMap.account_holder_name}

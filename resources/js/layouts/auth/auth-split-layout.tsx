@@ -156,7 +156,7 @@ export default function AuthSplitLayout({
                         “Saya bisa mengambil tugas di sela jadwal kuliah, dengan
                         upah yang jelas sejak awal.”
                         <span className="mt-2 block text-[10px] text-[#8da9bd]">
-                            — Nadia, Mitra Lokal Surabaya
+                            Ghazali, Mahasiswa Telkom University
                         </span>
                     </blockquote>
                 </div>

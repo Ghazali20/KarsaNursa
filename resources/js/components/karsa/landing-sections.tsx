@@ -189,13 +189,13 @@ export function LandingSections() {
                         imageClassName="w-[110px]"
                     />
 
-                    <p className="text-[16px] leading-relaxed text-[#b8cad8]">
+                    <p className="text-[16px] leading-relaxed text-[#ffff]">
                         Mendorong kemandirian ekonomi lokal,
                         <br className="hidden md:block" /> dari daerah untuk
                         Indonesia.
                     </p>
 
-                    <div className="text-[14px] leading-relaxed text-[#8da9bd] md:text-right">
+                    <div className="text-[14px] leading-relaxed text-[#ffff] md:text-right">
                         <span className="block">© 2026 KarsaNusa</span>
                         <span>
                             Platform Kerja Harian untuk UMKM & Pencari Kerja

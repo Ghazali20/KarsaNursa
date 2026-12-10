@@ -346,7 +346,7 @@ export default function Register({ passwordRules }: Props) {
 
                                         <div className={fieldClass}>
                                             <Label htmlFor="account_number">
-                                                Nomor Rekening / E-Wallet
+                                                Nomor Rekening
                                             </Label>
                                             <Input
                                                 id="account_number"
@@ -374,12 +374,11 @@ export default function Register({ passwordRules }: Props) {
                                             name="account_holder_name"
                                             type="text"
                                             required
-                                            placeholder="Nama sesuai buku tabungan / e-wallet"
+                                            placeholder="Nama sesuai buku tabungan"
                                         />
                                         <p className="text-[11px] text-slate-500">
-                                            Pastikan nama sesuai
-                                            rekening/e-wallet untuk kelancaran
-                                            pencairan upah.
+                                            Pastikan nama sesuai rekening untuk
+                                            kelancaran pencairan upah.
                                         </p>
                                         <InputError
                                             message={errors.account_holder_name}
