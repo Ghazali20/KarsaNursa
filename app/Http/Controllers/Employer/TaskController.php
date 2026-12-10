@@ -27,7 +27,7 @@ class TaskController extends Controller
 
         $tasks = $business->tasks()
             ->withCount(['applications as accepted_count' => function ($query) {
-                $query->where('status', 'accepted');
+                $query->whereIn('status', ['accepted', 'completed']);
             }])
             ->withCount(['applications as pending_count' => function ($query) {
                 $query->where('status', 'pending');
@@ -105,6 +105,12 @@ class TaskController extends Controller
                     'description' => $task->description,
                     'requirements' => $task->requirements,
                     'instructions' => $task->instructions,
+                    'latitude' => $task->getRawOriginal('latitude') === null ? '-6.2088' : (string) $task->getRawOriginal('latitude'),
+                    'longitude' => $task->getRawOriginal('longitude') === null ? '106.8456' : (string) $task->getRawOriginal('longitude'),
+                    'attendanceRadiusMeters' => (int) ($task->attendance_radius_meters ?? 100),
+                    'applicationDeadlineInput' => $task->application_deadline?->format('Y-m-d\TH:i') ?? '',
+                    'startsAtInput' => $task->starts_at?->format('Y-m-d\TH:i') ?? '',
+                    'endsAtInput' => $task->ends_at?->format('Y-m-d\TH:i') ?? '',
                     'canEdit' => $this->canEdit($task),
                     'canSubmit' => $this->canSubmit($task),
                 ];
@@ -112,8 +118,11 @@ class TaskController extends Controller
             ->values()
             ->all();
 
+        $editId = $request->integer('edit');
+
         return Inertia::render('employer/tasks/index', [
             'tasks' => $tasks,
+            'initialEditTaskId' => $editId > 0 ? $editId : null,
         ]);
     }
 
@@ -258,7 +267,7 @@ class TaskController extends Controller
         );
     }
 
-    public function edit(Request $request, Task $task): Response
+    public function edit(Request $request, Task $task): RedirectResponse
     {
         $task = $this->ownedTask($request, $task);
 
@@ -268,31 +277,7 @@ class TaskController extends Controller
             'Hanya tugas draft atau tugas yang ditolak admin yang dapat diedit.'
         );
 
-        return Inertia::render('employer/tasks/edit', [
-            'task' => [
-                'id' => $task->id,
-                'title' => $task->title ?? '',
-                'category' => $task->category ?? '',
-                'description' => $task->description ?? '',
-                'requirements' => $task->requirements ?? '',
-                'instructions' => $task->instructions ?? '',
-                'location_address' => $task->location_address ?? '',
-                'latitude' => (string) $task->latitude,
-                'longitude' => (string) $task->longitude,
-                'attendance_radius_meters' => (string) ($task->attendance_radius_meters ?? 100),
-                'application_deadline' => $task->application_deadline?->format('Y-m-d\TH:i') ?? '',
-                'starts_at' => $task->starts_at?->format('Y-m-d\TH:i') ?? '',
-                'ends_at' => $task->ends_at?->format('Y-m-d\TH:i') ?? '',
-                'worker_quota' => $task->worker_quota === null
-                    ? ''
-                    : (string) $task->worker_quota,
-                'wage_amount' => $task->wage_amount === null
-                    ? ''
-                    : (string) $task->wage_amount,
-                'status' => $task->status,
-                'admin_note' => $task->admin_note,
-            ],
-        ]);
+        return to_route('employer.tasks.index', ['edit' => $task->id]);
     }
 
     public function update(Request $request, Task $task): RedirectResponse
@@ -305,11 +290,67 @@ class TaskController extends Controller
             'Hanya tugas draft atau tugas yang ditolak admin yang dapat diedit.'
         );
 
+        $action = $request->input('action');
+        $isResubmit = $action === 'submit';
+
+        if (! $request->filled('latitude')) {
+            $request->merge(['latitude' => $task->getRawOriginal('latitude') ?? -6.2088]);
+        }
+        if (! $request->filled('longitude')) {
+            $request->merge(['longitude' => $task->getRawOriginal('longitude') ?? 106.8456]);
+        }
+        if (! $request->filled('attendance_radius_meters')) {
+            $request->merge(['attendance_radius_meters' => $task->attendance_radius_meters ?? 100]);
+        }
+
         $validated = $request->validate(
-            $this->taskRules(false)
+            $this->taskRules($isResubmit)
         );
 
         $validated['attendance_radius_meters'] ??= 100;
+
+        if ($isResubmit) {
+            $task->update([
+                ...$validated,
+                'status' => TaskStatus::PendingReview->value,
+                'submitted_at' => now(),
+                'reviewed_at' => null,
+                'reviewed_by' => null,
+                'admin_note' => null,
+                'published_at' => null,
+            ]);
+
+            $employer = $request->user();
+            ActivityLog::record(
+                category: 'moderation',
+                title: 'Tugas diajukan ulang',
+                description: ($employer->name ?? 'UMKM')." memperbarui dan mengajukan ulang tugas \"{$task->title}\" untuk ditinjau Admin",
+                actor: $employer,
+                subject: $task,
+                isSensitive: false,
+                metadata: [
+                    'status_sesudah' => TaskStatus::PendingReview->value,
+                    'judul_tugas' => $task->title,
+                ],
+                ipAddress: $request->ip(),
+            );
+
+            PlatformNotification::sendToAdmins(
+                type: 'moderation',
+                title: 'Pengajuan ulang tugas UMKM',
+                message: ($employer->name ?? 'UMKM')." merevisi dan mengajukan ulang tugas \"{$task->title}\" untuk ditinjau.",
+                url: '/admin/tasks',
+            );
+
+            return to_route('employer.tasks.index')->with(
+                'success',
+                'Perubahan tugas disimpan dan berhasil diajukan ulang untuk peninjauan admin.'
+            );
+        }
+
+        if ($action === 'draft') {
+            $validated['status'] = TaskStatus::Draft->value;
+        }
 
         $task->update($validated);
 

@@ -99,7 +99,7 @@ export default function EditTask({ task }: EditTaskProps) {
 
     return (
         <>
-            <Head title="Edit Draft - KarsaNursa" />
+            <Head title="Edit Draft" />
 
             <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
                 <div className="mx-auto max-w-5xl space-y-6">

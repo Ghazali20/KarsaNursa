@@ -83,7 +83,7 @@ export default function DisputeReportModal({
                         </div>
                         <div>
                             <h3 className="text-base font-bold text-[#17233A]">
-                                Laporkan Masalah / Sengketa
+                                Laporkan Masalah
                             </h3>
                             <p className="text-xs text-[#607087]">
                                 {contextTitle}

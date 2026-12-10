@@ -60,7 +60,7 @@ export type ApplicationItem = {
     skills?: string[];
     workerAddress?: string;
     workerIdentityType?: string;
-    status: 'pending' | 'accepted' | 'rejected';
+    status: 'pending' | 'accepted' | 'completed' | 'rejected';
     message?: string | null;
     applicantNote?: string | null;
     qualificationDocumentUrl?: string | null;
@@ -69,7 +69,7 @@ export type ApplicationItem = {
     reviewedAt: string | null;
     reviewNotes: string | null;
     wageAmount: number;
-    paymentStatus: 'pending' | 'paid' | 'cancelled' | null;
+    paymentStatus: 'pending' | 'paid' | 'disbursed' | 'cancelled' | null;
     paymentStatusLabel: string | null;
     paidAt: string | null;
 };
@@ -269,7 +269,7 @@ export default function EmployerApplicationsIndex({
     return (
         <>
             <Head>
-                <title>Kelola Pelamar - Karsa Nusa</title>
+                <title>Kelola Pelamar</title>
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link
                     rel="preconnect"
@@ -288,7 +288,7 @@ export default function EmployerApplicationsIndex({
                 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
             >
                 {/* ========================================================
-                    1. SIDEBAR KIRI (DENGAN MENU "KELOLA PELAMAR" AKTIF SOLID)
+1. SIDEBAR KIRI (DENGAN MENU "KELOLA PELAMAR" AKTIF SOLID)
                 ======================================================== */}
                 {mobileMenuOpen && (
                     <div
@@ -516,7 +516,7 @@ export default function EmployerApplicationsIndex({
                     ======================================================== */}
                     <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                         {/* ========================================================
-                            2. HEADER HALAMAN
+2. HEADER HALAMAN
                         ======================================================== */}
                         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                             <div>
@@ -571,7 +571,7 @@ export default function EmployerApplicationsIndex({
                         </div>
 
                         {/* ========================================================
-                            3. CONTAINER & DAFTAR KARTU PELAMAR
+3. CONTAINER & DAFTAR KARTU PELAMAR
                         ======================================================== */}
                         {filteredApplications.length === 0 ? (
                             /* 4. EMPTY STATE */
@@ -602,6 +602,11 @@ export default function EmployerApplicationsIndex({
                                 {filteredApplications.map((application) => {
                                     const isPending =
                                         application.status === 'pending';
+                                    const isCompleted =
+                                        application.status === 'completed' ||
+                                        application.paymentStatus === 'paid' ||
+                                        application.paymentStatus ===
+                                            'disbursed';
                                     const isProcessingThis =
                                         processingId === application.id;
 
@@ -613,15 +618,6 @@ export default function EmployerApplicationsIndex({
                                             : '0.0';
                                     const completed =
                                         application.completedTasks ?? 0;
-                                    const skills =
-                                        application.skills &&
-                                        application.skills.length > 0
-                                            ? application.skills
-                                            : [
-                                                  'Ketelitian',
-                                                  'Operasional',
-                                                  'Kerja Tim',
-                                              ];
                                     const appliedTime =
                                         application.appliedAtHuman ||
                                         (application.appliedAt
@@ -674,14 +670,6 @@ export default function EmployerApplicationsIndex({
                                                             selesai
                                                         </span>
                                                     </div>
-
-                                                    {/* Baris 3: Daftar Keahlian */}
-                                                    <p className="text-xs font-medium text-[#93A2B5]">
-                                                        Keahlian:{' '}
-                                                        <span className="text-[#607087]">
-                                                            {skills.join(' · ')}
-                                                        </span>
-                                                    </p>
                                                 </div>
                                             </div>
 
@@ -689,16 +677,87 @@ export default function EmployerApplicationsIndex({
                                                 BAGIAN TENGAH: INFO TUGAS YANG DILAMAR
                                             ======================================== */}
                                             <div className="flex-1 space-y-1 lg:border-l lg:border-[#DFE6ED] lg:pl-6">
-                                                <p className="text-[10px] font-bold tracking-wider text-[#93A2B5] uppercase">
-                                                    MELAMAR UNTUK
-                                                </p>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <p className="text-[10px] font-bold tracking-wider text-[#93A2B5] uppercase">
+                                                        MELAMAR UNTUK
+                                                    </p>
+                                                    {statusFilter === 'all' && (
+                                                        <span
+                                                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                                                isCompleted ||
+                                                                application.status ===
+                                                                    'accepted'
+                                                                    ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                                                                    : application.status ===
+                                                                        'rejected'
+                                                                      ? 'border border-red-200 bg-red-50 text-[#EF4444]'
+                                                                      : 'border border-[#D98A48]/20 bg-[#FFF4E8] text-[#D98A48]'
+                                                            }`}
+                                                        >
+                                                            <span
+                                                                className={`size-1.5 rounded-full ${
+                                                                    isCompleted ||
+                                                                    application.status ===
+                                                                        'accepted'
+                                                                        ? 'bg-emerald-600'
+                                                                        : application.status ===
+                                                                            'rejected'
+                                                                          ? 'bg-[#EF4444]'
+                                                                          : 'bg-[#D98A48]'
+                                                                }`}
+                                                            />
+                                                            {isCompleted
+                                                                ? 'Tugas Selesai'
+                                                                : application.status ===
+                                                                    'accepted'
+                                                                  ? 'Diterima'
+                                                                  : application.status ===
+                                                                      'rejected'
+                                                                    ? 'Ditolak'
+                                                                    : 'Menunggu Review'}
+                                                        </span>
+                                                    )}
+                                                    {statusFilter === 'all' &&
+                                                        application.paymentStatusLabel && (
+                                                            <span
+                                                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                                                    application.paymentStatus ===
+                                                                        'paid' ||
+                                                                    application.paymentStatus ===
+                                                                        'disbursed'
+                                                                        ? 'bg-[#D8F1F6] text-[#173765]'
+                                                                        : application.paymentStatus ===
+                                                                            'cancelled'
+                                                                          ? 'bg-slate-100 text-slate-600'
+                                                                          : 'border border-amber-200 bg-amber-50 text-amber-700'
+                                                                }`}
+                                                            >
+                                                                {
+                                                                    application.paymentStatusLabel
+                                                                }
+                                                            </span>
+                                                        )}
+                                                </div>
+
                                                 <h4 className="line-clamp-1 text-xs font-semibold text-[#17233A] sm:text-sm">
                                                     {application.taskTitle}
                                                 </h4>
-                                                <p className="flex items-center gap-1 text-xs text-[#93A2B5]">
-                                                    <Clock className="size-3 text-[#93A2B5]" />
-                                                    {appliedTime}
-                                                </p>
+
+                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#93A2B5]">
+                                                    <span className="flex items-center gap-1">
+                                                        <Clock className="size-3 text-[#93A2B5]" />
+                                                        {appliedTime}
+                                                    </span>
+                                                    {statusFilter === 'all' &&
+                                                        application.reviewedAt && (
+                                                            <span>
+                                                                - Ditinjau{' '}
+                                                                {
+                                                                    application.reviewedAt
+                                                                }
+                                                            </span>
+                                                        )}
+                                                </div>
 
                                                 {/* Catatan / Pesan Pengajuan jika ada */}
                                                 {(application.applicantNote ||
@@ -710,6 +769,20 @@ export default function EmployerApplicationsIndex({
                                                         "
                                                     </p>
                                                 )}
+
+                                                {/* Alasan penolakan jika ditolak dan tampil di Semua Riwayat */}
+                                                {statusFilter === 'all' &&
+                                                    application.status ===
+                                                        'rejected' &&
+                                                    application.reviewNotes && (
+                                                        <p className="line-clamp-2 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1.5 text-xs text-red-700">
+                                                            Alasan penolakan:{' '}
+                                                            {
+                                                                application.reviewNotes
+                                                            }
+                                                        </p>
+                                                    )}
+
                                                 {application.qualificationDocumentUrl && (
                                                     <div className="pt-0.5">
                                                         <a
@@ -748,8 +821,9 @@ export default function EmployerApplicationsIndex({
                                                     Lihat Profil
                                                 </button>
 
-                                                {application.status ===
-                                                    'accepted' && (
+                                                {(isCompleted ||
+                                                    application.status ===
+                                                        'accepted') && (
                                                     <button
                                                         type="button"
                                                         onClick={() =>
@@ -811,16 +885,20 @@ export default function EmployerApplicationsIndex({
                                                 ) : (
                                                     <span
                                                         className={`rounded-xl px-3.5 py-1.5 text-xs font-bold ${
-                                                            application.status ===
-                                                            'accepted'
-                                                                ? 'bg-[#D8F1F6] text-[#173765]'
-                                                                : 'bg-red-50 text-[#EF4444]'
+                                                            isCompleted
+                                                                ? 'bg-emerald-50 text-emerald-700'
+                                                                : application.status ===
+                                                                    'accepted'
+                                                                  ? 'bg-[#D8F1F6] text-[#173765]'
+                                                                  : 'bg-red-50 text-[#EF4444]'
                                                         }`}
                                                     >
-                                                        {application.status ===
-                                                        'accepted'
-                                                            ? 'Disetujui ✓'
-                                                            : 'Ditolak ✕'}
+                                                        {isCompleted
+                                                            ? 'Selesai ✓'
+                                                            : application.status ===
+                                                                'accepted'
+                                                              ? 'Disetujui ✓'
+                                                              : 'Ditolak ✕'}
                                                     </span>
                                                 )}
                                             </div>
@@ -915,18 +993,6 @@ export default function EmployerApplicationsIndex({
                                     {profileTarget.isVerified
                                         ? 'Terverifikasi'
                                         : 'Menunggu Verifikasi'}
-                                </span>
-                            </div>
-
-                            <div className="flex items-start justify-between gap-2">
-                                <span className="shrink-0 text-[#93A2B5]">
-                                    Keahlian:
-                                </span>
-                                <span className="text-right font-bold text-[#17233A]">
-                                    {profileTarget.skills &&
-                                    profileTarget.skills.length > 0
-                                        ? profileTarget.skills.join(', ')
-                                        : 'Ketelitian, Operasional'}
                                 </span>
                             </div>
 

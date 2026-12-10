@@ -45,8 +45,8 @@ const categories = [
 ];
 
 // Fallback koordinat default di balik layar (tanpa input UI)
-const DEFAULT_LATITUDE = '-6.2088';
-const DEFAULT_LONGITUDE = '106.8456';
+const DEFAULT_LATITUDE = '-7.3110598';
+const DEFAULT_LONGITUDE = '112.7288533';
 
 // Styling kelas input terstandar
 const inputClass =
@@ -279,7 +279,7 @@ export default function CreateTask(props: EmployerDashboardProps) {
             <EmployerDashboard {...props} />
 
             <Head>
-                <title>Buat Micro-task - Karsa Nusa</title>
+                <title>Buat Micro-task</title>
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link
                     rel="preconnect"

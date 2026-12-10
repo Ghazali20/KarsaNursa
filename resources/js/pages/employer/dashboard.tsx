@@ -349,7 +349,7 @@ export default function EmployerDashboard({
     return (
         <>
             <Head>
-                <title>Dashboard UMKM - Karsa Nusa</title>
+                <title>Dashboard UMKM</title>
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link
                     rel="preconnect"

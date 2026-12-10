@@ -20,7 +20,6 @@ import { toast } from 'sonner';
 
 import karsaNusaLogo from '@/assets/karsanusa-logo.png';
 import DisputeReportModal from '@/components/dispute-report-modal';
-import EscrowTransferModal from '@/components/escrow-transfer-modal';
 import NotificationBell from '@/components/notification-bell';
 import {
     DropdownMenu,
@@ -137,9 +136,8 @@ export default function EmployerPaymentsIndex({
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [disputeTarget, setDisputeTarget] =
         useState<LedgerTransaction | null>(null);
-    const [escrowTarget, setEscrowTarget] = useState<LedgerTransaction | null>(
-        null,
-    );
+    const [proofPreviewTarget, setProofPreviewTarget] =
+        useState<LedgerTransaction | null>(null);
 
     // Fungsi Export CSV
     function exportToCSV() {
@@ -204,7 +202,7 @@ export default function EmployerPaymentsIndex({
     return (
         <>
             <Head>
-                <title>Buku Pengeluaran - Karsa Nusa</title>
+                <title>Buku Pengeluaran</title>
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link
                     rel="preconnect"
@@ -223,7 +221,7 @@ export default function EmployerPaymentsIndex({
                 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
             >
                 {/* ========================================================
-                    1. SIDEBAR KIRI (MENU BUKU PENGELUARAN AKTIF SOLID)
+1. SIDEBAR KIRI (MENU BUKU PENGELUARAN AKTIF SOLID)
                 ======================================================== */}
                 {mobileMenuOpen && (
                     <div
@@ -739,18 +737,18 @@ export default function EmployerPaymentsIndex({
                                                             </span>
                                                             {row.employerTransferProofUrl && (
                                                                 <div>
-                                                                    <a
-                                                                        href={
-                                                                            row.employerTransferProofUrl
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            setProofPreviewTarget(
+                                                                                row,
+                                                                            )
                                                                         }
-                                                                        target="_blank"
-                                                                        rel="noopener noreferrer"
-                                                                        className="text-[11px] font-semibold text-[#173765] hover:underline"
+                                                                        className="cursor-pointer px-2.5 text-[11px] font-semibold text-[#173765] hover:underline"
                                                                     >
                                                                         Lihat
                                                                         Bukti
-                                                                        Transfer
-                                                                    </a>
+                                                                    </button>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -758,24 +756,6 @@ export default function EmployerPaymentsIndex({
 
                                                     <td className="px-4 py-3.5 text-right">
                                                         <div className="flex flex-wrap items-center justify-end gap-1.5">
-                                                            {row.canUploadProof &&
-                                                                row.applicationId && (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            setEscrowTarget(
-                                                                                row,
-                                                                            )
-                                                                        }
-                                                                        className="cursor-pointer rounded-lg bg-[#173765] px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-[#21477F]"
-                                                                    >
-                                                                        {row.statusKey ===
-                                                                        'rejected'
-                                                                            ? 'Upload Ulang'
-                                                                            : 'Upload Bukti'}
-                                                                    </button>
-                                                                )}
-
                                                             {row.applicationId ? (
                                                                 <button
                                                                     type="button"
@@ -809,28 +789,6 @@ export default function EmployerPaymentsIndex({
                     </main>
                 </div>
             </div>
-            <EscrowTransferModal
-                open={escrowTarget !== null}
-                onClose={() => setEscrowTarget(null)}
-                submitUrl={
-                    escrowTarget?.applicationId
-                        ? `/employer/applications/${escrowTarget.applicationId}/mark-paid`
-                        : ''
-                }
-                taskTitle={escrowTarget?.taskTitle ?? ''}
-                workerName={escrowTarget?.workerName ?? ''}
-                amount={escrowTarget?.wage ?? 0}
-                adminFee={
-                    escrowTarget?.adminFee ??
-                    Math.round((escrowTarget?.wage ?? 0) * 0.05)
-                }
-                totalPaidByEmployer={
-                    escrowTarget?.totalPaidByEmployer ??
-                    (escrowTarget?.wage ?? 0) +
-                        Math.round((escrowTarget?.wage ?? 0) * 0.05)
-                }
-                validationNote={escrowTarget?.validationNote}
-            />
 
             <DisputeReportModal
                 open={disputeTarget !== null}
@@ -849,6 +807,106 @@ export default function EmployerPaymentsIndex({
                     'Lainnya',
                 ]}
             />
+
+            {/* MODAL POPUP BUKTI TRANSFER PEMBAYARAN UMKM */}
+            {proofPreviewTarget &&
+                proofPreviewTarget.employerTransferProofUrl && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+                        <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+                            <div className="flex items-start justify-between gap-3 border-b border-[#DFE6ED] pb-3.5">
+                                <div>
+                                    <span className="font-mono text-xs font-bold text-[#173765]">
+                                        {proofPreviewTarget.code}
+                                    </span>
+                                    <h3 className="mt-0.5 text-base font-bold text-[#17233A]">
+                                        Bukti Transfer Pembayaran UMKM
+                                    </h3>
+                                    <p className="mt-0.5 text-xs text-[#607087]">
+                                        {proofPreviewTarget.taskTitle} ·{' '}
+                                        {proofPreviewTarget.workerName}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setProofPreviewTarget(null)}
+                                    className="rounded-lg p-1.5 text-[#607087] hover:bg-[#F7F9FB]"
+                                >
+                                    <X className="size-5" />
+                                </button>
+                            </div>
+
+                            <div className="mt-4 space-y-4 text-xs">
+                                <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DFE6ED] bg-[#F7F9FB] p-4">
+                                    <div>
+                                        <span className="block text-[10px] font-semibold text-[#93A2B5] uppercase">
+                                            Total Transfer UMKM
+                                        </span>
+                                        <span className="mt-0.5 block text-sm font-extrabold text-[#173765]">
+                                            {formatRupiah(
+                                                proofPreviewTarget.totalPaidByEmployer ??
+                                                    proofPreviewTarget.wage +
+                                                        Math.round(
+                                                            proofPreviewTarget.wage *
+                                                                0.05,
+                                                        ),
+                                            )}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span className="block text-[10px] font-semibold text-[#93A2B5] uppercase">
+                                            Status Pembayaran
+                                        </span>
+                                        <span className="mt-0.5 block font-bold text-[#17233A]">
+                                            {proofPreviewTarget.status}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="overflow-hidden rounded-xl border border-[#DFE6ED] bg-[#F7F9FB]">
+                                    {proofPreviewTarget.employerTransferProofUrl
+                                        .toLowerCase()
+                                        .split('?')[0]
+                                        .endsWith('.pdf') ? (
+                                        <iframe
+                                            src={
+                                                proofPreviewTarget.employerTransferProofUrl
+                                            }
+                                            title="Bukti Transfer UMKM"
+                                            className="h-72 w-full"
+                                        />
+                                    ) : (
+                                        <img
+                                            src={
+                                                proofPreviewTarget.employerTransferProofUrl
+                                            }
+                                            alt="Bukti Transfer UMKM"
+                                            className="max-h-72 w-full object-contain"
+                                        />
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="mt-5 flex justify-end gap-2.5 border-t border-[#DFE6ED] pt-4">
+                                <a
+                                    href={
+                                        proofPreviewTarget.employerTransferProofUrl
+                                    }
+                                    download={`bukti-transfer-${proofPreviewTarget.code}`}
+                                    className="rounded-xl border border-[#DFE6ED] px-4 py-2 text-xs font-semibold text-[#17233A] hover:bg-[#F7F9FB]"
+                                >
+                                    Download
+                                </a>
+                                <button
+                                    type="button"
+                                    onClick={() => setProofPreviewTarget(null)}
+                                    className="cursor-pointer rounded-xl bg-[#173765] px-4 py-2 text-xs font-bold text-white hover:bg-[#21477F]"
+                                >
+                                    Tutup
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
         </>
     );
 }

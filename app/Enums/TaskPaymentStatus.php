@@ -19,7 +19,7 @@ enum TaskPaymentStatus: string
             self::Pending, self::PendingEmployerTransfer => 'Menunggu Transfer UMKM',
             self::PendingAdminValidation => 'Menunggu Validasi Admin',
             self::ValidatedByAdmin => 'Divalidasi Admin',
-            self::Paid, self::Disbursed => 'Ditransfer ke pekerja',
+            self::Paid, self::Disbursed => 'Pembayaran Selesai',
             self::Rejected => 'Perlu Upload Ulang',
             self::Cancelled => 'Dibatalkan',
         };

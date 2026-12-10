@@ -5,6 +5,7 @@ import {
     ChevronRight,
     ClipboardPlus,
     Clock,
+    ExternalLink,
     House,
     LayoutGrid,
     LogOut,
@@ -22,6 +23,7 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import karsaNusaLogo from '@/assets/karsanusa-logo.png';
+import EditTaskModal from '@/components/employer/edit-task-modal';
 import NotificationBell from '@/components/notification-bell';
 import {
     DropdownMenu,
@@ -57,12 +59,19 @@ export type TaskItem = {
     description?: string | null;
     requirements?: string | null;
     instructions?: string | null;
+    latitude?: string | null;
+    longitude?: string | null;
+    attendanceRadiusMeters?: number | null;
+    applicationDeadlineInput?: string | null;
+    startsAtInput?: string | null;
+    endsAtInput?: string | null;
     canEdit: boolean;
     canSubmit: boolean;
 };
 
 type Props = {
     tasks: TaskItem[];
+    initialEditTaskId?: number | null;
 };
 
 // ==========================================
@@ -89,6 +98,20 @@ function formatRupiah(value: number): string {
         currency: 'IDR',
         maximumFractionDigits: 0,
     }).format(value);
+}
+
+function formatDurationLabel(
+    startsAtInput?: string | null,
+    endsAtInput?: string | null,
+): string | null {
+    if (!startsAtInput || !endsAtInput) return null;
+    const startMs = Date.parse(startsAtInput);
+    const endMs = Date.parse(endsAtInput);
+    if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
+        return null;
+    }
+    const diffHours = Math.round(((endMs - startMs) / 3600000) * 10) / 10;
+    return `${diffHours} jam`;
 }
 
 // Mapping status badge sesuai spesifikasi desain baru Karsa Nusa
@@ -157,7 +180,10 @@ function getTaskBadge(statusKey?: string, statusLabel?: string) {
 // KOMPONEN UTAMA KELOLA TUGAS
 // ==========================================
 
-export default function EmployerTasksIndex({ tasks }: Props) {
+export default function EmployerTasksIndex({
+    tasks,
+    initialEditTaskId = null,
+}: Props) {
     const pageProps = usePage().props as unknown as {
         auth?: {
             user?: {
@@ -183,6 +209,12 @@ export default function EmployerTasksIndex({ tasks }: Props) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [submittingId, setSubmittingId] = useState<number | null>(null);
     const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
+    const [editingTask, setEditingTask] = useState<TaskItem | null>(() =>
+        initialEditTaskId
+            ? (tasks.find((t) => t.id === initialEditTaskId && t.canEdit) ??
+              null)
+            : null,
+    );
 
     // Flash message listener
     useEffect(() => {
@@ -230,10 +262,17 @@ export default function EmployerTasksIndex({ tasks }: Props) {
         );
     }
 
+    const selectedDuration = selectedTask
+        ? formatDurationLabel(
+              selectedTask.startsAtInput,
+              selectedTask.endsAtInput,
+          )
+        : null;
+
     return (
         <>
             <Head>
-                <title>Tugas Saya - Karsa Nusa</title>
+                <title>Tugas Saya</title>
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link
                     rel="preconnect"
@@ -252,7 +291,7 @@ export default function EmployerTasksIndex({ tasks }: Props) {
                 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
             >
                 {/* ========================================================
-                    1. SIDEBAR KIRI (MENU "KELOLA TUGAS" AKTIF SOLID #173765)
+1. SIDEBAR KIRI (MENU "KELOLA TUGAS" AKTIF SOLID #173765)
                 ======================================================== */}
                 {mobileMenuOpen && (
                     <div
@@ -662,11 +701,11 @@ export default function EmployerTasksIndex({ tasks }: Props) {
             </div>
 
             {/* ========================================================
-                MODAL DETAIL TUGAS
+                MODAL DETAIL TUGAS (LENGKAP SESUAI DATA YANG DIISI)
             ======================================================== */}
             {selectedTask && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 antialiased backdrop-blur-xs">
-                    <div className="flex max-h-[calc(100dvh-40px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#DFE6ED] bg-white shadow-2xl">
+                    <div className="flex max-h-[calc(100dvh-40px)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#DFE6ED] bg-white shadow-2xl">
                         {/* Header Modal Detail */}
                         <div className="flex items-start justify-between border-b border-[#DFE6ED] px-6 py-4">
                             <div>
@@ -711,10 +750,10 @@ export default function EmployerTasksIndex({ tasks }: Props) {
                         {/* Isi Modal Detail */}
                         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4 text-xs">
                             {/* Grid Info Ringkas */}
-                            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DFE6ED] bg-[#F7F9FB] p-3.5">
+                            <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#DFE6ED] bg-[#F7F9FB] p-3.5 sm:grid-cols-2">
                                 <div>
                                     <p className="text-[10px] font-bold tracking-wider text-[#93A2B5] uppercase">
-                                        Jadwal Pelaksanaan
+                                        Jadwal Mulai
                                     </p>
                                     <p className="mt-0.5 font-semibold text-[#17233A]">
                                         {selectedTask.startsAt ||
@@ -725,7 +764,19 @@ export default function EmployerTasksIndex({ tasks }: Props) {
 
                                 <div>
                                     <p className="text-[10px] font-bold tracking-wider text-[#93A2B5] uppercase">
-                                        Upah per Pekerja
+                                        Perkiraan Selesai
+                                    </p>
+                                    <p className="mt-0.5 font-semibold text-[#17233A]">
+                                        {selectedTask.endsAt || '—'}
+                                        {selectedDuration
+                                            ? ` (${selectedDuration})`
+                                            : ''}
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <p className="text-[10px] font-bold tracking-wider text-[#93A2B5] uppercase">
+                                        Upah Bersih / Pekerja
                                     </p>
                                     <p className="mt-0.5 text-sm font-bold text-[#173765]">
                                         {selectedTask.wageAmount
@@ -748,25 +799,61 @@ export default function EmployerTasksIndex({ tasks }: Props) {
 
                                 <div>
                                     <p className="text-[10px] font-bold tracking-wider text-[#93A2B5] uppercase">
-                                        Batas Lamaran
+                                        Batas Penerimaan Lamaran
                                     </p>
                                     <p className="mt-0.5 font-semibold text-[#17233A]">
                                         {selectedTask.applicationDeadline ||
                                             '—'}
                                     </p>
                                 </div>
+
+                                <div>
+                                    <p className="text-[10px] font-bold tracking-wider text-[#93A2B5] uppercase">
+                                        Radius Presensi
+                                    </p>
+                                    <p className="mt-0.5 font-semibold text-[#17233A]">
+                                        {selectedTask.attendanceRadiusMeters ??
+                                            100}{' '}
+                                        meter
+                                    </p>
+                                </div>
                             </div>
 
-                            {/* Alamat Lokasi */}
+                            {/* Alamat & Titik Lokasi */}
                             <div>
-                                <p className="mb-1 flex items-center gap-1.5 font-bold text-[#17233A]">
-                                    <MapPin className="size-3.5 text-[#173765]" />
-                                    <span>Alamat Lokasi Tugas</span>
-                                </p>
-                                <p className="rounded-xl border border-[#DFE6ED] bg-white p-2.5 leading-relaxed text-[#607087]">
-                                    {selectedTask.locationAddress ||
-                                        'Alamat belum ditentukan.'}
-                                </p>
+                                <div className="mb-1 flex items-center justify-between gap-2">
+                                    <p className="flex items-center gap-1.5 font-bold text-[#17233A]">
+                                        <MapPin className="size-3.5 text-[#173765]" />
+                                        <span>Alamat Lokasi Tugas</span>
+                                    </p>
+
+                                    {selectedTask.latitude &&
+                                        selectedTask.longitude && (
+                                            <a
+                                                href={`https://www.google.com/maps?q=${selectedTask.latitude},${selectedTask.longitude}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#173765] hover:underline"
+                                            >
+                                                <span>Lihat di Peta</span>
+                                                <ExternalLink className="size-3" />
+                                            </a>
+                                        )}
+                                </div>
+                                <div className="rounded-xl border border-[#DFE6ED] bg-white p-2.5 leading-relaxed text-[#607087]">
+                                    <p>
+                                        {selectedTask.locationAddress ||
+                                            'Alamat belum ditentukan.'}
+                                    </p>
+                                    {selectedTask.latitude &&
+                                        selectedTask.longitude && (
+                                            <p className="mt-1 text-[11px] text-[#93A2B5]">
+                                                Koordinat:{' '}
+                                                {selectedTask.latitude},{' '}
+                                                {selectedTask.longitude}
+                                            </p>
+                                        )}
+                                </div>
                             </div>
 
                             {/* Deskripsi */}
@@ -780,29 +867,29 @@ export default function EmployerTasksIndex({ tasks }: Props) {
                                 </p>
                             </div>
 
-                            {/* Persyaratan */}
-                            {selectedTask.requirements && (
-                                <div>
-                                    <p className="mb-1 font-bold text-[#17233A]">
-                                        Persyaratan Pekerja
-                                    </p>
-                                    <p className="rounded-xl border border-[#DFE6ED] bg-white p-2.5 leading-relaxed whitespace-pre-line text-[#607087]">
-                                        {selectedTask.requirements}
-                                    </p>
-                                </div>
-                            )}
+                            {/* Persyaratan Pekerja */}
+                            <div>
+                                <p className="mb-1 font-bold text-[#17233A]">
+                                    Persyaratan Pekerja
+                                </p>
+                                <p className="rounded-xl border border-[#DFE6ED] bg-white p-2.5 leading-relaxed whitespace-pre-line text-[#607087]">
+                                    {selectedTask.requirements?.trim()
+                                        ? selectedTask.requirements
+                                        : 'Tidak ada persyaratan khusus.'}
+                                </p>
+                            </div>
 
                             {/* Instruksi Tambahan */}
-                            {selectedTask.instructions && (
-                                <div>
-                                    <p className="mb-1 font-bold text-[#17233A]">
-                                        Instruksi Tambahan
-                                    </p>
-                                    <p className="rounded-xl border border-[#DFE6ED] bg-white p-2.5 leading-relaxed whitespace-pre-line text-[#607087]">
-                                        {selectedTask.instructions}
-                                    </p>
-                                </div>
-                            )}
+                            <div>
+                                <p className="mb-1 font-bold text-[#17233A]">
+                                    Instruksi Tambahan
+                                </p>
+                                <p className="rounded-xl border border-[#DFE6ED] bg-white p-2.5 leading-relaxed whitespace-pre-line text-[#607087]">
+                                    {selectedTask.instructions?.trim()
+                                        ? selectedTask.instructions
+                                        : 'Tidak ada instruksi tambahan.'}
+                                </p>
+                            </div>
 
                             {/* Catatan Admin Jika Ditolak */}
                             {selectedTask.status === 'rejected' &&
@@ -831,13 +918,18 @@ export default function EmployerTasksIndex({ tasks }: Props) {
 
                             <div className="flex items-center gap-2">
                                 {selectedTask.canEdit && (
-                                    <Link
-                                        href={`/employer/tasks/${selectedTask.id}/edit`}
-                                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFE6ED] px-3.5 py-2 text-xs font-bold text-[#17233A] hover:bg-[#F7F9FB]"
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const target = selectedTask;
+                                            setSelectedTask(null);
+                                            setEditingTask(target);
+                                        }}
+                                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#DFE6ED] px-3.5 py-2 text-xs font-bold text-[#17233A] hover:bg-[#F7F9FB]"
                                     >
                                         <Pencil className="size-3.5" />
                                         <span>Edit Tugas</span>
-                                    </Link>
+                                    </button>
                                 )}
 
                                 <Link
@@ -856,6 +948,11 @@ export default function EmployerTasksIndex({ tasks }: Props) {
                     </div>
                 </div>
             )}
+
+            <EditTaskModal
+                task={editingTask}
+                onClose={() => setEditingTask(null)}
+            />
         </>
     );
 }

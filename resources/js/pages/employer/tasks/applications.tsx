@@ -62,7 +62,7 @@ export type ApplicationPayment = {
 
 export type ApplicationItem = {
     id: number;
-    status: 'pending' | 'accepted' | 'rejected';
+    status: 'pending' | 'accepted' | 'completed' | 'rejected';
     workerName: string;
     workerEmail: string;
     workerPhone?: string;
@@ -214,7 +214,13 @@ export default function EmployerTaskApplications({
     const businessName = authUser?.business?.name || `${firstName} Store`;
 
     const quota = task.workerQuota ?? 1;
-    const quotaFull = task.acceptedCount >= quota;
+    const effectiveAcceptedCount = Math.max(
+        task.acceptedCount,
+        applications.filter(
+            (app) => app.status === 'accepted' || app.status === 'completed',
+        ).length,
+    );
+    const quotaFull = effectiveAcceptedCount >= quota;
 
     // State Navigasi & Action
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -392,7 +398,7 @@ export default function EmployerTaskApplications({
                 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
             >
                 {/* ========================================================
-                    1. SIDEBAR KIRI (MENU KELOLA TUGAS AKTIF SOLID #173765)
+1. SIDEBAR KIRI (MENU KELOLA TUGAS AKTIF SOLID #173765)
                 ======================================================== */}
                 {mobileMenuOpen && (
                     <div
@@ -507,7 +513,7 @@ export default function EmployerTaskApplications({
                 </aside>
 
                 {/* ========================================================
-                    2. KONTEN UTAMA (HEADER BAR + DETAIL PELAMAR PER TUGAS)
+2. KONTEN UTAMA (HEADER BAR + DETAIL PELAMAR PER TUGAS)
                 ======================================================== */}
                 <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
                     {/* Top Header Bar */}
@@ -697,7 +703,7 @@ export default function EmployerTaskApplications({
                                         Pekerja Diterima
                                     </p>
                                     <p className="mt-0.5 text-2xl font-extrabold text-[#173765] sm:text-3xl">
-                                        {task.acceptedCount}
+                                        {effectiveAcceptedCount}
                                         <span className="text-base font-normal text-[#93A2B5]">
                                             /{quota}
                                         </span>
@@ -705,7 +711,7 @@ export default function EmployerTaskApplications({
                                     <p className="mt-0.5 text-[11px] text-[#93A2B5]">
                                         {quotaFull
                                             ? 'Kuota terpenuhi'
-                                            : `Sisa ${Math.max(0, quota - task.acceptedCount)} kuota lagi`}
+                                            : `Sisa ${Math.max(0, quota - effectiveAcceptedCount)} kuota lagi`}
                                     </p>
                                 </div>
                             </div>
@@ -731,7 +737,8 @@ export default function EmployerTaskApplications({
                                     const isPending =
                                         application.status === 'pending';
                                     const isAccepted =
-                                        application.status === 'accepted';
+                                        application.status === 'accepted' ||
+                                        application.status === 'completed';
                                     const isRejected =
                                         application.status === 'rejected';
                                     const isProcessing =
@@ -848,27 +855,6 @@ export default function EmployerTaskApplications({
                                                 </div>
                                             </div>
 
-                                            {/* SKILLS CHIPS */}
-                                            {application.skills &&
-                                                application.skills.length >
-                                                    0 && (
-                                                    <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[#DFE6ED]/60 pt-3">
-                                                        <span className="mr-1 text-[11px] font-semibold text-[#93A2B5]">
-                                                            Keahlian:
-                                                        </span>
-                                                        {application.skills.map(
-                                                            (skill, idx) => (
-                                                                <span
-                                                                    key={idx}
-                                                                    className="rounded-lg border border-[#DFE6ED] bg-[#F7F9FB] px-2.5 py-0.5 text-[11px] font-medium text-[#607087]"
-                                                                >
-                                                                    {skill}
-                                                                </span>
-                                                            ),
-                                                        )}
-                                                    </div>
-                                                )}
-
                                             {/* CATATAN PENGAJUAN / PITCH & DOKUMEN KUALIFIKASI PELAMAR */}
                                             {(application.applicantNote ||
                                                 application.qualificationDocumentUrl) && (
@@ -930,7 +916,7 @@ export default function EmployerTaskApplications({
                                                     <div>
                                                         {quotaFull && (
                                                             <p className="text-xs font-medium text-[#D98A48]">
-                                                                * Kuota pekerja
+                                                                Kuota pekerja
                                                                 tugas ini sudah
                                                                 terpenuhi. Anda
                                                                 masih dapat
@@ -996,7 +982,7 @@ export default function EmployerTaskApplications({
                                             )}
 
                                             {/* ========================================================
-                                                KONDISI 2: PELAMAR STATUS 'ACCEPTED' (LAPORAN BUKTI & PENCAIRAN UPAH)
+                                                KONDISI 2: PELAMAR STATUS 'ACCEPTED' / 'COMPLETED' (LAPORAN BUKTI & PENCAIRAN UPAH)
                                             ======================================================== */}
                                             {isAccepted && (
                                                 <div className="mt-4 space-y-3 border-t border-[#DFE6ED] pt-3">
@@ -1224,8 +1210,8 @@ export default function EmployerTaskApplications({
                                                                             <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#DCFCE7] px-3.5 py-2 text-xs font-bold text-[#166534]">
                                                                                 <CheckCircle2 className="size-4 text-[#166534]" />
                                                                                 <span>
-                                                                                    Diteruskan
-                                                                                    ke
+                                                                                    Upah
+                                                                                    Diterima
                                                                                     Pekerja
                                                                                 </span>
                                                                             </span>
@@ -1410,27 +1396,6 @@ export default function EmployerTaskApplications({
                                 <p className="mt-0.5 text-sm font-bold text-[#173765]">
                                     {profileTarget.completedTasks ?? 0} Tugas
                                 </p>
-                            </div>
-                        </div>
-
-                        {/* Keahlian */}
-                        <div>
-                            <p className="mb-1.5 text-xs font-semibold text-[#17233A]">
-                                Keahlian & Kualifikasi:
-                            </p>
-                            <div className="flex flex-wrap gap-1.5">
-                                {(profileTarget.skills &&
-                                profileTarget.skills.length > 0
-                                    ? profileTarget.skills
-                                    : ['Ketelitian', 'Operasional', 'Kerja Tim']
-                                ).map((skill, idx) => (
-                                    <span
-                                        key={idx}
-                                        className="rounded-lg border border-[#D8F1F6] bg-[#F0F8FB] px-2.5 py-1 text-xs font-medium text-[#173765]"
-                                    >
-                                        {skill}
-                                    </span>
-                                ))}
                             </div>
                         </div>
 
