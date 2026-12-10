@@ -131,6 +131,8 @@ class NotificationTest extends TestCase
             ])
             ->assertRedirect();
 
+        $application->update(['checked_in_at' => now()->subHour()]);
+
         $proofFile = UploadedFile::fake()->create('bukti.jpg', 100, 'image/jpeg');
         $this->actingAs($worker)
             ->post("/worker/applications/{$application->id}/submit-proof", [

@@ -134,6 +134,61 @@ class SystemEnhancementsTest extends TestCase
         $this->assertNotNull($todayApp->fresh()->checked_in_at);
     }
 
+    public function test_worker_cannot_submit_proof_before_checkin_and_succeeds_after_checkin(): void
+    {
+        [, $business, $worker] = $this->seedUsers();
+
+        $task = Task::query()->create([
+            'business_id' => $business->id,
+            'title' => 'Tugas Wajib Check-in',
+            'category' => 'Operasional',
+            'description' => 'Deskripsi tugas.',
+            'location_address' => 'Yogyakarta',
+            'latitude' => -7.7956,
+            'longitude' => 110.3695,
+            'worker_quota' => 1,
+            'wage_amount' => 100_000,
+            'application_deadline' => now()->addDay(),
+            'starts_at' => now()->subMinutes(10),
+            'ends_at' => now()->addHours(4),
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+        ]);
+
+        $application = TaskApplication::query()->create([
+            'task_id' => $task->id,
+            'worker_id' => $worker->id,
+            'status' => 'accepted',
+            'schedule_confirmed' => true,
+        ]);
+
+        // Belum Check-in -> kirim bukti kerja wajib ditolak
+        $this->actingAs($worker)
+            ->post("/worker/applications/{$application->id}/submit-proof", [
+                'proof_photo' => UploadedFile::fake()->create('bukti.jpg', 100, 'image/jpeg'),
+                'activity_notes' => 'Mencoba kirim bukti sebelum check-in.',
+            ])
+            ->assertSessionHasErrors('proof_photo');
+
+        $this->assertNull($application->fresh()->proof_submitted_at);
+
+        // Check-in terlebih dahulu -> kirim bukti kerja berhasil
+        $this->actingAs($worker)
+            ->post("/worker/applications/{$application->id}/check-in")
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($worker)
+            ->post("/worker/applications/{$application->id}/submit-proof", [
+                'proof_photo' => UploadedFile::fake()->create('bukti.jpg', 100, 'image/jpeg'),
+                'activity_notes' => 'Selesai setelah check-in.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotNull($application->fresh()->proof_submitted_at);
+    }
+
     public function test_day_h_reminder_notification_is_triggered_without_duplication(): void
     {
         Mail::fake();
@@ -207,6 +262,64 @@ class SystemEnhancementsTest extends TestCase
             'latitude' => -7.7926,
             'longitude' => 110.3658,
         ]);
+    }
+
+    public function test_employer_can_edit_and_resubmit_rejected_task_to_pending_review(): void
+    {
+        [$employer, $business, , $admin] = $this->seedUsers();
+
+        $rejectedTask = Task::query()->create([
+            'business_id' => $business->id,
+            'title' => 'Tugas Ditolak Awal',
+            'category' => 'Retail',
+            'description' => 'Deskripsi awal tugas yang ditolak.',
+            'location_address' => 'Yogyakarta',
+            'latitude' => -7.7956,
+            'longitude' => 110.3695,
+            'worker_quota' => 1,
+            'wage_amount' => 80_000,
+            'application_deadline' => now()->addDays(2),
+            'starts_at' => now()->addDays(3),
+            'ends_at' => now()->addDays(3)->addHours(4),
+            'status' => 'rejected',
+            'admin_note' => 'Deskripsi kurang jelas.',
+            'reviewed_by' => $admin->id,
+            'reviewed_at' => now()->subHour(),
+        ]);
+
+        // Mengakses /employer/tasks/{id}/edit diarahkan ke /employer/tasks?edit={id}
+        $this->actingAs($employer)
+            ->get("/employer/tasks/{$rejectedTask->id}/edit")
+            ->assertRedirect(route('employer.tasks.index', ['edit' => $rejectedTask->id]));
+
+        // Simpan & Ajukan Ulang ke Admin
+        $this->actingAs($employer)
+            ->patch("/employer/tasks/{$rejectedTask->id}", [
+                'title' => 'Tugas Direvisi Lengkap',
+                'category' => 'Retail',
+                'description' => 'Deskripsi lengkap tugas yang sudah direvisi sesuai catatan admin.',
+                'requirements' => 'Teliti dan tepat waktu',
+                'instructions' => 'Datang 15 menit lebih awal.',
+                'location_address' => 'Jl. Kaliurang Km 5, Yogyakarta',
+                'latitude' => '-7.765000',
+                'longitude' => '110.378000',
+                'attendance_radius_meters' => 150,
+                'application_deadline' => now()->addDays(2)->format('Y-m-d H:i:s'),
+                'starts_at' => now()->addDays(3)->format('Y-m-d H:i:s'),
+                'ends_at' => now()->addDays(3)->addHours(5)->format('Y-m-d H:i:s'),
+                'worker_quota' => 2,
+                'wage_amount' => 95_000,
+                'action' => 'submit',
+            ])
+            ->assertRedirect(route('employer.tasks.index'))
+            ->assertSessionHasNoErrors();
+
+        $rejectedTask->refresh();
+        $this->assertSame('pending_review', $rejectedTask->status);
+        $this->assertSame('Tugas Direvisi Lengkap', $rejectedTask->title);
+        $this->assertNull($rejectedTask->admin_note);
+        $this->assertNotNull($rejectedTask->submitted_at);
+        $this->assertGreaterThan(0, $admin->notifications()->count());
     }
 
     public function test_disbursed_payment_completes_application_moves_to_history_and_shows_proof_in_earnings(): void

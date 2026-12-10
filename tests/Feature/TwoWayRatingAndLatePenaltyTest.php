@@ -93,6 +93,7 @@ class TwoWayRatingAndLatePenaltyTest extends TestCase
             'worker_id' => $worker->id,
             'status' => 'accepted',
             'schedule_confirmed' => true,
+            'checked_in_at' => now()->subHours(2),
         ]);
 
         TaskPayment::query()->create([

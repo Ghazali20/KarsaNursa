@@ -100,6 +100,8 @@ class MultiWorkerTaskCompletionTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
+        $app1->update(['checked_in_at' => now()->subHour()]);
+
         $this->actingAs($worker1)
             ->post("/worker/applications/{$app1->id}/submit-proof", [
                 'proof_photo' => UploadedFile::fake()->create('proof1.jpg', 100, 'image/jpeg'),
@@ -150,6 +152,8 @@ class MultiWorkerTaskCompletionTest extends TestCase
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
+
+        $app2->update(['checked_in_at' => now()->subHour()]);
 
         $this->actingAs($worker2)
             ->post("/worker/applications/{$app2->id}/submit-proof", [
@@ -202,6 +206,8 @@ class MultiWorkerTaskCompletionTest extends TestCase
 
         $task->refresh();
         $this->assertSame('in_progress', $task->status);
+
+        $app3->update(['checked_in_at' => now()->subHour()]);
 
         // Pekerja 3 unggah bukti & diverifikasi UMKM -> baru tugas induk berubah menjadi completed
         $this->actingAs($worker3)
