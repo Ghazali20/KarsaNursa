@@ -3,7 +3,6 @@ import {
     Clock,
     Eye,
     FileSpreadsheet,
-    ShieldCheck,
     TrendingUp,
     Wallet,
     X,
