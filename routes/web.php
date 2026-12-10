@@ -240,8 +240,9 @@ Route::middleware(['auth'])->group(function () {
                 [EmployerTaskController::class, 'edit']
             )->name('employer.tasks.edit');
 
-            // Update tugas Draft.
-            Route::patch(
+            // Update tugas Draft / Ditolak.
+            Route::match(
+                ['put', 'patch'],
                 '/employer/tasks/{task}',
                 [EmployerTaskController::class, 'update']
             )->name('employer.tasks.update');

@@ -144,7 +144,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Distribusi paket hampers kue kering area Ketintang',
-                'category' => 'Logistik & Pengiriman',
+                'category' => 'Logistik',
                 'description' => 'Membantu pengecekan label alamat dan pengantaran paket hampers ke pelanggan di area Surabaya Selatan.',
                 'requirements' => 'Memiliki kendaraan bermotor pribadi dan memahami rute area Ketintang - Gayungan.',
                 'instructions' => 'Cek kelengkapan kartu ucapan pada setiap kotak sebelum berangkat mengantar.',
@@ -176,7 +176,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Bantu tempel stiker & packing 500 botol minuman kemasan',
-                'category' => 'Packing & Produksi',
+                'category' => 'Logistik',
                 'description' => 'Menempelkan label merek pada botol kemasan, menyegel tutup botol, dan menyusun ke kardus pengiriman.',
                 'requirements' => 'Cekatan, teliti agar stiker terpasang lurus dan tidak bergelembung.',
                 'instructions' => 'Kerjakan di ruang produksi sesuai urutan batch produksi.',
@@ -192,7 +192,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Pramusaji harian acara resepsi gedung Gayungsari',
-                'category' => 'Acara & Operasional',
+                'category' => 'Lainnya',
                 'description' => 'Menjaga stan makanan, mengisi ulang piring saji, dan merapikan peralatan makan tamu.',
                 'requirements' => 'Berpenampilan rapi, sopan, memakai celana panjang hitam dan sepatu tertutup.',
                 'instructions' => 'Lapor ke koordinator katering setibanya di lokasi gedung.',
@@ -208,7 +208,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Stock opname & penataan ulang stok bahan baku akhir tahun',
-                'category' => 'Ritel & Gudang',
+                'category' => 'Retail',
                 'description' => 'Menghitung stok bahan masuk-keluar, mengecek tanggal kedaluwarsa, dan merapikan rak penyimpanan.',
                 'requirements' => 'Teliti dalam menghitung dan mencatat jumlah dus/kemasan.',
                 'instructions' => 'Gunakan lembar cek stok yang diberikan penanggung jawab gudang.',
@@ -224,7 +224,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Penjaga stan bazar kuliner akhir tahun di Jemursari',
-                'category' => 'Ritel & Gudang',
+                'category' => 'Retail',
                 'description' => 'Menata display produk, melayani pembeli dengan ramah, dan mencatat transaksi penjualan harian.',
                 'requirements' => 'Ramah, jujur, dan terbiasa menghitung uang kembalian dengan cepat.',
                 'instructions' => 'Catat setiap item terjual di buku kas stan.',
@@ -240,7 +240,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Admin rekap pesanan online & cetak resi pengiriman',
-                'category' => 'Administrasi & Kasir',
+                'category' => 'Administrasi',
                 'description' => 'Mencatat order masuk dari WhatsApp, mencetak label resi, dan menyiapkan paket untuk kurir.',
                 'requirements' => 'Terbiasa menggunakan komputer/spreadsheet dasar dan teliti alamat pengiriman.',
                 'instructions' => 'Perangkat laptop dan printer thermal sudah disediakan di tempat.',
@@ -272,7 +272,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Timbang & kemas vakum 150 bungkus frozen food',
-                'category' => 'Packing & Produksi',
+                'category' => 'Logistik',
                 'description' => 'Menimbang produk olahan beku per 500 gram dan menyegel kemasan menggunakan mesin vacuum sealer.',
                 'requirements' => 'Teliti membaca timbangan digital dan menjaga higienitas produk.',
                 'instructions' => 'Gunakan sarung tangan plastik food-grade yang tersedia di meja kerja.',
@@ -288,7 +288,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Pembersihan & sanitasi area dapur produksi pasca pesanan besar',
-                'category' => 'Jasa Kebersihan',
+                'category' => 'Lainnya',
                 'description' => 'Mencuci peralatan masak besar, mengepel lantai dapur, dan mensterilkan meja persiapan.',
                 'requirements' => 'Rajin, teliti pada kebersihan sudut ruangan, dan fisik prima.',
                 'instructions' => 'Sabun pembersih dan perlengkapan pel sudah tersedia di gudang alat.',
@@ -304,7 +304,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Kru stan minuman & kasir event malam tahun baru',
-                'category' => 'Kuliner & Kafe',
+                'category' => 'Kuliner',
                 'description' => 'Membantu penyajian minuman dingin, menyiapkan es batu & cup, serta melayani pembeli di stan.',
                 'requirements' => 'Komunikatif, cepat tanggap saat antrean ramai, dan jujur.',
                 'instructions' => 'Briefing singkat 20 menit sebelum acara dimulai pukul 17.00 WIB.',
@@ -320,7 +320,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Bongkar muat & penyusunan 120 karton bahan baku kering',
-                'category' => 'Logistik & Pengiriman',
+                'category' => 'Logistik',
                 'description' => 'Memindahkan karton tepung, gula, dan minyak goreng dari mobil boks ke rak palet gudang.',
                 'requirements' => 'Fisik kuat dan mampu bekerja sama mengatur urutan FIFO barang.',
                 'instructions' => 'Susun karton maksimal 5 tumpuk per palet kayu.',
@@ -336,7 +336,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Pengemasan sambal botol & pemasangan segel shrink',
-                'category' => 'Packing & Produksi',
+                'category' => 'Logistik',
                 'description' => 'Mengisi botol sambal ukuran 200ml, memasang segel plastik heat-gun, dan mengecek berat bersih.',
                 'requirements' => 'Teliti, higienis, dan hati-hati menggunakan alat pemanas segel.',
                 'instructions' => 'Pastikan tutup botol terpasang rapat sebelum dipasang plastik segel.',
@@ -352,7 +352,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Kurir pengantaran pesanan tumpeng & katering siang',
-                'category' => 'Logistik & Pengiriman',
+                'category' => 'Logistik',
                 'description' => 'Mengantar paket tumpeng mini dan nasi kotak ke 6 titik kantor di area Surabaya Pusat dan Selatan.',
                 'requirements' => 'Memiliki sepeda motor dengan rak belakang/box dan SIM C aktif.',
                 'instructions' => 'Minta tanda tangan penerima pada lembar surat jalan di setiap lokasi.',
@@ -384,7 +384,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Penyusunan merchandise & goodie bag seminar UMKM',
-                'category' => 'Packing & Produksi',
+                'category' => 'Logistik',
                 'description' => 'Memasukkan brosur katalog, sampel produk kemasan mini, dan kupon promo ke dalam 300 goodie bag.',
                 'requirements' => 'Rapi, teliti menghitung kelengkapan isi setiap tas.',
                 'instructions' => 'Ikat pita pada setiap goodie bag yang telah terisi lengkap.',
@@ -400,7 +400,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Penataan dekorasi meja & perlengkapan acara gathering',
-                'category' => 'Acara & Operasional',
+                'category' => 'Lainnya',
                 'description' => 'Membantu pemasangan taplak meja, penataan kursi tamu, dan penempatan papan petunjuk acara.',
                 'requirements' => 'Komunikatif, rapi, dan mampu mengikuti arahan koordinator lapangan.',
                 'instructions' => 'Hadir tepat waktu untuk pemasangan sebelum tamu undangan datang.',
@@ -416,7 +416,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Input data inventaris & pelabelan barcode produk baru',
-                'category' => 'Administrasi & Kasir',
+                'category' => 'Administrasi',
                 'description' => 'Menempelkan label harga barcode pada 400 kemasan produk dan mencocokkan daftar stok di sistem.',
                 'requirements' => 'Teliti membaca kode SKU dan terbiasa menggunakan scanner barcode.',
                 'instructions' => 'Pisahkan produk yang labelnya belum terbaca scanner.',
@@ -432,7 +432,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'title' => 'Pencucian & pengeringan perlengkapan katering pasca acara',
-                'category' => 'Jasa Kebersihan',
+                'category' => 'Lainnya',
                 'description' => 'Mencuci piring saji, pemanas prasmanan (chafing dish), dan sendok garpu lalu menyusun ke kontainer.',
                 'requirements' => 'Teliti memastikan peralatan bersih bebas minyak dan kering sebelum disimpan.',
                 'instructions' => 'Kelompokkan peralatan berdasarkan jenisnya ke dalam boks kontainer.',
@@ -526,7 +526,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'approved',
                 'business_name' => 'Dapur Bu Aminah Catering',
                 'document_type' => 'nib',
-                'category' => 'Kuliner',
+                'category' => 'Katering',
                 'address' => 'Jl. Gayungsari Barat No. 45, Surabaya',
             ],
             [
@@ -536,7 +536,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'approved',
                 'business_name' => 'Kopi Sudut Ketintang',
                 'document_type' => 'nib',
-                'category' => 'Minuman & Kafe',
+                'category' => 'Kuliner',
                 'address' => 'Jl. Ketintang Madya No. 88, Surabaya',
             ],
             [
@@ -546,7 +546,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'approved',
                 'business_name' => 'Kilau Bersih Laundry Express',
                 'document_type' => 'sku',
-                'category' => 'Jasa Kebersihan',
+                'category' => 'Lainnya',
                 'address' => 'Jl. Wonokromo Tengah No. 19, Surabaya',
             ],
             [
@@ -556,7 +556,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'approved',
                 'business_name' => 'Toko Kelontong & Grosir Wijaya',
                 'document_type' => 'nib',
-                'category' => 'Ritel & Logistik',
+                'category' => 'Retail',
                 'address' => 'Jl. Rungkut Industri III No. 7, Surabaya',
             ],
             [
@@ -576,7 +576,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'approved',
                 'business_name' => 'Konveksi Jahit Nusantara',
                 'document_type' => 'nib',
-                'category' => 'Fesyen & Kerajinan',
+                'category' => 'Lainnya',
                 'address' => 'Jl. Ngagel Jaya Selatan No. 54, Surabaya',
             ],
             [
@@ -586,7 +586,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'approved',
                 'business_name' => 'Hidayah Frozen Food & Sembako',
                 'document_type' => 'sku',
-                'category' => 'Ritel & Logistik',
+                'category' => 'Retail',
                 'address' => 'Jl. Siwalankerto Timur No. 23, Surabaya',
             ],
             [
@@ -596,7 +596,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'approved',
                 'business_name' => 'Percetakan & Sablon Kilat',
                 'document_type' => 'nib',
-                'category' => 'Percetakan & Kreatif',
+                'category' => 'Lainnya',
                 'address' => 'Jl. Gubeng Kertajaya VII No. 14, Surabaya',
             ],
             [
@@ -606,7 +606,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'approved',
                 'business_name' => 'Florist & Dekorasi Lestari',
                 'document_type' => 'sku',
-                'category' => 'Acara & Dekorasi',
+                'category' => 'Lainnya',
                 'address' => 'Jl. Darmo Permai Selatan No. 61, Surabaya',
             ],
             [
